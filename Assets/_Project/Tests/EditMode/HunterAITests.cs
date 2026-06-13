@@ -24,6 +24,7 @@ namespace LastMetro.Tests
         public float AmbientNoise = 0f;
         public bool LineOfSightResult = true;
         public int NearestPlayerResult = -1;
+        public Vector3 PlayerPosition = Vector3.zero;
         public Vector3 PatrolPoint = Vector3.zero;
 
         public List<NoiseSourceData> GetNoiseSources(Vector3 hunterPosition, float maxRange)
@@ -34,6 +35,8 @@ namespace LastMetro.Tests
         public bool HasLineOfSight(Vector3 from, Vector3 to) => LineOfSightResult;
 
         public int GetNearestPlayer(Vector3 position, float maxRange) => NearestPlayerResult;
+
+        public Vector3 GetPlayerPosition(int actorId) => PlayerPosition;
 
         public Vector3 GetRandomPatrolPoint(Vector3 center, float range) => PatrolPoint;
     }

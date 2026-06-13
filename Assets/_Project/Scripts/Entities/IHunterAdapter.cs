@@ -50,6 +50,11 @@ namespace LastMetro.Entities
         int GetNearestPlayer(Vector3 position, float maxRange);
 
         /// <summary>
+        /// Gets the position of a specific player by actor ID.
+        /// </summary>
+        Vector3 GetPlayerPosition(int actorId);
+
+        /// <summary>
         /// Gets a random patrol point within range of the hunter.
         /// Used when no noise source is detected.
         /// </summary>
