@@ -22,7 +22,7 @@ namespace LastMetro.Tests
         private static readonly Type[] CoreEventTypes = new[]
         {
             typeof(GameStateChangedEvent),
-            typeof(SanityChangedEvent),
+            // SanityChangedEvent moved to LastMetro.Core — tested in SanitySystemTests.cs
             typeof(StationEnteredEvent),
             typeof(StationExitedEvent),
             typeof(RuleDiscoveredEvent),

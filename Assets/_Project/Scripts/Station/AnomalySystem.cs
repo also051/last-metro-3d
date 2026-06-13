@@ -38,8 +38,9 @@ namespace LastMetro.Station
 
     /// <summary>
     /// Current state of an anomaly instance.
+    /// (Named AnomalyInstanceState to avoid conflict with Events.AnomalyInstanceState which is station-level.)
     /// </summary>
-    public enum AnomalyState
+    public enum AnomalyInstanceState
     {
         Dormant,    // 未激活 — exists but not yet visible
         Active,     // 已激活 — players can detect it
@@ -57,7 +58,7 @@ namespace LastMetro.Station
         public AnomalyType Type { get; }
         public AnomalySeverity Severity { get; }
         public int RoomId { get; }
-        public AnomalyState State { get; set; }
+        public AnomalyInstanceState State { get; set; }
 
         public AnomalyInstance(int id, AnomalyType type, AnomalySeverity severity, int roomId)
         {
@@ -65,24 +66,24 @@ namespace LastMetro.Station
             Type = type;
             Severity = severity;
             RoomId = roomId;
-            State = AnomalyState.Dormant;
+            State = AnomalyInstanceState.Dormant;
         }
     }
 
     /// <summary>
     /// Event published when anomaly state changes.
     /// </summary>
-    public readonly struct AnomalyStateChangedEvent
+    public readonly struct AnomalyInstanceStateChangedEvent
     {
         public readonly int AnomalyId;
         public readonly AnomalyType Type;
         public readonly AnomalySeverity Severity;
-        public readonly AnomalyState OldState;
-        public readonly AnomalyState NewState;
+        public readonly AnomalyInstanceState OldState;
+        public readonly AnomalyInstanceState NewState;
         public readonly int RoomId;
 
-        public AnomalyStateChangedEvent(int id, AnomalyType type, AnomalySeverity severity,
-            AnomalyState oldState, AnomalyState newState, int roomId)
+        public AnomalyInstanceStateChangedEvent(int id, AnomalyType type, AnomalySeverity severity,
+            AnomalyInstanceState oldState, AnomalyInstanceState newState, int roomId)
         {
             AnomalyId = id;
             Type = type;
@@ -142,7 +143,7 @@ namespace LastMetro.Station
         public IReadOnlyCollection<AnomalyInstance> All => _anomalies.Values;
 
         /// <summary>Anomalies in a specific state.</summary>
-        public IEnumerable<AnomalyInstance> GetByState(AnomalyState state)
+        public IEnumerable<AnomalyInstance> GetByState(AnomalyInstanceState state)
         {
             return _anomalies.Values.Where(a => a.State == state);
         }
@@ -158,7 +159,7 @@ namespace LastMetro.Station
 
         /// <summary>Active anomaly count (not resolved).</summary>
         public int ActiveCount => _anomalies.Values.Count(a =>
-            a.State == AnomalyState.Active || a.State == AnomalyState.Detected);
+            a.State == AnomalyInstanceState.Active || a.State == AnomalyInstanceState.Detected);
 
         // ----------------------------------------------------------------
         // Injection
@@ -221,7 +222,7 @@ namespace LastMetro.Station
         /// </summary>
         public bool Activate(int anomalyId)
         {
-            return TransitionState(anomalyId, AnomalyState.Active);
+            return TransitionState(anomalyId, AnomalyInstanceState.Active);
         }
 
         /// <summary>
@@ -229,7 +230,7 @@ namespace LastMetro.Station
         /// </summary>
         public bool Detect(int anomalyId)
         {
-            return TransitionState(anomalyId, AnomalyState.Detected);
+            return TransitionState(anomalyId, AnomalyInstanceState.Detected);
         }
 
         /// <summary>
@@ -239,15 +240,15 @@ namespace LastMetro.Station
         {
             var anomaly = GetAnomaly(anomalyId);
             if (anomaly == null) return false;
-            if (anomaly.State != AnomalyState.Detected && anomaly.State != AnomalyState.Active)
+            if (anomaly.State != AnomalyInstanceState.Detected && anomaly.State != AnomalyInstanceState.Active)
                 return false;
 
             var oldState = anomaly.State;
-            anomaly.State = AnomalyState.Resolved;
+            anomaly.State = AnomalyInstanceState.Resolved;
 
-            EventBus.Publish(new AnomalyStateChangedEvent(
+            EventBus.Publish(new AnomalyInstanceStateChangedEvent(
                 anomaly.AnomalyId, anomaly.Type, anomaly.Severity,
-                oldState, AnomalyState.Resolved, anomaly.RoomId));
+                oldState, AnomalyInstanceState.Resolved, anomaly.RoomId));
             EventBus.Publish(new AnomalyInteractionEvent(anomaly.AnomalyId, playerActorId, true));
 
             return true;
@@ -260,7 +261,7 @@ namespace LastMetro.Station
         {
             var anomaly = GetAnomaly(anomalyId);
             if (anomaly == null) return false;
-            if (anomaly.State != AnomalyState.Active && anomaly.State != AnomalyState.Detected)
+            if (anomaly.State != AnomalyInstanceState.Active && anomaly.State != AnomalyInstanceState.Detected)
                 return false;
 
             EventBus.Publish(new AnomalyInteractionEvent(anomaly.AnomalyId, playerActorId, false));
@@ -273,9 +274,9 @@ namespace LastMetro.Station
         public List<AnomalyInstance> ActivateInRoom(int roomId)
         {
             var activated = new List<AnomalyInstance>();
-            foreach (var anomaly in GetByRoom(roomId).Where(a => a.State == AnomalyState.Dormant))
+            foreach (var anomaly in GetByRoom(roomId).Where(a => a.State == AnomalyInstanceState.Dormant))
             {
-                if (TransitionState(anomaly.AnomalyId, AnomalyState.Active))
+                if (TransitionState(anomaly.AnomalyId, AnomalyInstanceState.Active))
                     activated.Add(anomaly);
             }
             return activated;
@@ -285,7 +286,7 @@ namespace LastMetro.Station
         // Internals
         // ----------------------------------------------------------------
 
-        private bool TransitionState(int anomalyId, AnomalyState newState)
+        private bool TransitionState(int anomalyId, AnomalyInstanceState newState)
         {
             var anomaly = GetAnomaly(anomalyId);
             if (anomaly == null) return false;
@@ -297,20 +298,20 @@ namespace LastMetro.Station
             var oldState = anomaly.State;
             anomaly.State = newState;
 
-            EventBus.Publish(new AnomalyStateChangedEvent(
+            EventBus.Publish(new AnomalyInstanceStateChangedEvent(
                 anomaly.AnomalyId, anomaly.Type, anomaly.Severity,
                 oldState, newState, anomaly.RoomId));
 
             return true;
         }
 
-        private static bool IsValidTransition(AnomalyState from, AnomalyState to)
+        private static bool IsValidTransition(AnomalyInstanceState from, AnomalyInstanceState to)
         {
             return from switch
             {
-                AnomalyState.Dormant => to == AnomalyState.Active,
-                AnomalyState.Active => to == AnomalyState.Detected || to == AnomalyState.Resolved,
-                AnomalyState.Detected => to == AnomalyState.Resolved,
+                AnomalyInstanceState.Dormant => to == AnomalyInstanceState.Active,
+                AnomalyInstanceState.Active => to == AnomalyInstanceState.Detected || to == AnomalyInstanceState.Resolved,
+                AnomalyInstanceState.Detected => to == AnomalyInstanceState.Resolved,
                 _ => false // Resolved is terminal
             };
         }

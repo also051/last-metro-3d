@@ -167,7 +167,7 @@ namespace LastMetro.Tests
             _runtime.OnPlayerEnterRoom(1, 0);
 
             // The anomaly should be activated
-            var active = _anomalies.GetByRoom(0).Where(a => a.State == AnomalyState.Active);
+            var active = _anomalies.GetByRoom(0).Where(a => a.State == AnomalyInstanceState.Active);
             Assert.Greater(active.Count(), 0);
         }
 
@@ -204,7 +204,7 @@ namespace LastMetro.Tests
             _anomalies.Detect(anomaly.AnomalyId);
 
             Assert.IsTrue(_runtime.ResolveAnomaly(1, anomaly.AnomalyId));
-            Assert.AreEqual(AnomalyState.Resolved, anomaly.State);
+            Assert.AreEqual(AnomalyInstanceState.Resolved, anomaly.State);
         }
 
         // ----------------------------------------------------------------

@@ -32,24 +32,6 @@ namespace LastMetro.Events
     }
 
     /// <summary>
-    /// Published when a player's sanity value or tier changes.
-    /// Size: 12 bytes (int + float + int-sized enum).
-    /// </summary>
-    public readonly struct SanityChangedEvent
-    {
-        public readonly int PlayerId;
-        public readonly float NewSanity;
-        public readonly SanityTier NewTier;
-
-        public SanityChangedEvent(int playerId, float newSanity, SanityTier newTier)
-        {
-            PlayerId = playerId;
-            NewSanity = newSanity;
-            NewTier = newTier;
-        }
-    }
-
-    /// <summary>
     /// Published when players enter a new station.
     /// Size: 8 bytes (2 × int).
     /// </summary>

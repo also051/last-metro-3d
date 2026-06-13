@@ -8,6 +8,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using UnityEngine;
 using LastMetro.Station;
 using LastMetro.Events;
 using LastMetro.Events.Entity;
@@ -40,7 +41,7 @@ namespace LastMetro.Tests
             Assert.AreEqual(AnomalyType.Visual, a.Type);
             Assert.AreEqual(AnomalySeverity.Minor, a.Severity);
             Assert.AreEqual(0, a.RoomId);
-            Assert.AreEqual(AnomalyState.Dormant, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Dormant, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -85,7 +86,7 @@ namespace LastMetro.Tests
         {
             var a = _system.InjectAnomaly(AnomalyType.Visual, AnomalySeverity.Minor, 0);
             Assert.IsTrue(_system.Activate(a.AnomalyId));
-            Assert.AreEqual(AnomalyState.Active, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Active, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -95,16 +96,16 @@ namespace LastMetro.Tests
         [Test]
         public void Activate_PublishesStateChangedEvent()
         {
-            AnomalyStateChangedEvent received = default;
-            EventBus.Subscribe<AnomalyStateChangedEvent>(evt => received = evt);
+            AnomalyInstanceStateChangedEvent received = default;
+            EventBus.Subscribe<AnomalyInstanceStateChangedEvent>(evt => received = evt);
 
             var a = _system.InjectAnomaly(AnomalyType.Visual, AnomalySeverity.Minor, 0);
             _system.Activate(a.AnomalyId);
 
             Assert.AreEqual(a.AnomalyId, received.AnomalyId);
             Assert.AreEqual(AnomalyType.Visual, received.Type);
-            Assert.AreEqual(AnomalyState.Dormant, received.OldState);
-            Assert.AreEqual(AnomalyState.Active, received.NewState);
+            Assert.AreEqual(AnomalyInstanceState.Dormant, received.OldState);
+            Assert.AreEqual(AnomalyInstanceState.Active, received.NewState);
         }
 
         // ----------------------------------------------------------------
@@ -118,7 +119,7 @@ namespace LastMetro.Tests
             _system.Activate(a.AnomalyId);
 
             Assert.IsTrue(_system.Detect(a.AnomalyId));
-            Assert.AreEqual(AnomalyState.Detected, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Detected, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -130,7 +131,7 @@ namespace LastMetro.Tests
         {
             var a = _system.InjectAnomaly(AnomalyType.Visual, AnomalySeverity.Minor, 0);
             Assert.IsFalse(_system.Detect(a.AnomalyId));
-            Assert.AreEqual(AnomalyState.Dormant, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Dormant, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -145,7 +146,7 @@ namespace LastMetro.Tests
             _system.Detect(a.AnomalyId);
 
             Assert.IsTrue(_system.Resolve(a.AnomalyId, playerActorId: 1));
-            Assert.AreEqual(AnomalyState.Resolved, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Resolved, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -159,7 +160,7 @@ namespace LastMetro.Tests
             _system.Activate(a.AnomalyId);
 
             Assert.IsTrue(_system.Resolve(a.AnomalyId, playerActorId: 1));
-            Assert.AreEqual(AnomalyState.Resolved, a.State);
+            Assert.AreEqual(AnomalyInstanceState.Resolved, a.State);
         }
 
         // ----------------------------------------------------------------
@@ -194,16 +195,16 @@ namespace LastMetro.Tests
         [Test]
         public void Resolve_PublishesBothEvents()
         {
-            AnomalyStateChangedEvent stateEvt = default;
+            AnomalyInstanceStateChangedEvent stateEvt = default;
             AnomalyInteractionEvent interactEvt = default;
-            EventBus.Subscribe<AnomalyStateChangedEvent>(evt => stateEvt = evt);
+            EventBus.Subscribe<AnomalyInstanceStateChangedEvent>(evt => stateEvt = evt);
             EventBus.Subscribe<AnomalyInteractionEvent>(evt => interactEvt = evt);
 
             var a = _system.InjectAnomaly(AnomalyType.Visual, AnomalySeverity.Minor, 0);
             _system.Activate(a.AnomalyId);
             _system.Resolve(a.AnomalyId, playerActorId: 5);
 
-            Assert.AreEqual(AnomalyState.Resolved, stateEvt.NewState);
+            Assert.AreEqual(AnomalyInstanceState.Resolved, stateEvt.NewState);
             Assert.AreEqual(5, interactEvt.PlayerActorId);
             Assert.IsTrue(interactEvt.WasCorrect);
         }
@@ -252,7 +253,7 @@ namespace LastMetro.Tests
             var activated = _system.ActivateInRoom(0);
 
             Assert.AreEqual(2, activated.Count);
-            Assert.IsTrue(activated.All(a => a.State == AnomalyState.Active));
+            Assert.IsTrue(activated.All(a => a.State == AnomalyInstanceState.Active));
         }
 
         // ----------------------------------------------------------------
@@ -280,9 +281,9 @@ namespace LastMetro.Tests
             var active = _system.InjectAnomaly(AnomalyType.Audio, AnomalySeverity.Moderate, 1);
             _system.Activate(active.AnomalyId);
 
-            Assert.AreEqual(1, _system.GetByState(AnomalyState.Dormant).Count());
-            Assert.AreEqual(1, _system.GetByState(AnomalyState.Active).Count());
-            Assert.AreEqual(0, _system.GetByState(AnomalyState.Resolved).Count());
+            Assert.AreEqual(1, _system.GetByState(AnomalyInstanceState.Dormant).Count());
+            Assert.AreEqual(1, _system.GetByState(AnomalyInstanceState.Active).Count());
+            Assert.AreEqual(0, _system.GetByState(AnomalyInstanceState.Resolved).Count());
         }
 
         // ----------------------------------------------------------------
@@ -392,13 +393,13 @@ namespace LastMetro.Tests
         }
 
         // ----------------------------------------------------------------
-        // TC-25: AnomalyState enum values
+        // TC-25: AnomalyInstanceState enum values
         // ----------------------------------------------------------------
 
         [Test]
-        public void AnomalyState_HasExpectedValues()
+        public void AnomalyInstanceState_HasExpectedValues()
         {
-            Assert.AreEqual(4, System.Enum.GetValues(typeof(AnomalyState)).Length);
+            Assert.AreEqual(4, System.Enum.GetValues(typeof(AnomalyInstanceState)).Length);
         }
 
         // ----------------------------------------------------------------
