@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:steamdb.info)",
+      "WebFetch(domain:store.steampowered.com)",
+      "WebFetch(domain:www.pcgamer.com)",
+      "WebFetch(domain:steam250.com)",
+      "WebFetch(domain:www.reddit.com)",
+      "Skill(setup-engine)",
+      "Skill(project-stage-detect)",
+      "Skill(map-systems)",
+      "Skill(design-system)",
+      "Skill(art-bible)",
+      "Skill(create-architecture)",
+      "Skill(test-setup)",
+      "Skill(ux-design)",
+      "Skill(create-control-manifest)",
+      "Skill(vertical-slice)",
+      "Skill(create-epics)",
+      "Skill(create-stories)",
+      "Skill(sprint-plan)",
+      "Skill(dev-story)",
+      "Skill(code-review)",
+      "Skill(story-done)",
+      "Bash(git reset *)",
+      "Bash(git add *)"
+    ]
+  }
+}

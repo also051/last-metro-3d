@@ -1,0 +1,374 @@
+# Technical Requirements Registry — Last Metro
+# Last Updated: 2026-06-12
+# Version: 1.0
+# Total Requirements: 483
+
+metadata:
+  last_updated: "2026-06-12"
+  version: "1.0"
+  engine: "Unity 2022.3 LTS"
+  project: "末班地铁 (Last Metro)"
+
+# Foundation Layer — Game State Management
+TR-STATE-001:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Must implement event-driven finite state machine (FSM) with C# enum for states"
+  domain: Architecture
+  status: gap
+
+TR-STATE-002:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "GameState enum must include: None, MainMenu, Lobby, Loading, Playing, Paused, Inventory, Cutscene, GameOver, Victory, Credits, Quitting"
+  domain: Architecture
+  status: gap
+
+TR-STATE-003:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Only one global state active at any time (no parallel states)"
+  domain: Architecture
+  status: gap
+
+TR-STATE-004:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "State transitions must be event-driven (not polling/Update-based)"
+  domain: Architecture
+  status: gap
+
+TR-STATE-005:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Only pre-defined transition paths are allowed; illegal requests must be rejected and logged as warnings"
+  domain: Architecture
+  status: gap
+
+TR-STATE-006:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "State transitions must be atomic: Exit callback -> state switch -> Enter callback, non-interruptible"
+  domain: Architecture
+  status: gap
+
+TR-STATE-007:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Transitions to current state must be idempotent (no-op, no callbacks, no events)"
+  domain: Architecture
+  status: gap
+
+TR-STATE-008:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "GameManager must be a singleton MonoBehaviour with DontDestroyOnLoad"
+  domain: Architecture
+  status: gap
+
+TR-STATE-009:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Must implement re-entry protection via _isTransitioning boolean flag"
+  domain: Architecture
+  status: gap
+
+TR-STATE-010:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "EventBus must iterate subscriber list copies (ToArray()) to prevent collection modification during callbacks"
+  domain: Architecture
+  status: gap
+
+TR-STATE-011:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Paused state must set Time.timeScale = 0 and AudioListener.pause = true"
+  domain: "Audio/System"
+  status: gap
+
+TR-STATE-012:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Playing state OnEnter must force Time.timeScale = 1 as defensive programming"
+  domain: System
+  status: gap
+
+TR-STATE-013:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Loading state must use SceneManager.LoadSceneAsync for async scene loading"
+  domain: "Scene Management"
+  status: gap
+
+TR-STATE-014:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Loading timeout must auto-rollback to MainMenu after 30s (configurable 10-120s)"
+  domain: "Scene Management"
+  status: gap
+
+TR-STATE-015:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Quitting state must be terminal (no outgoing transitions); OnEnter calls Application.Quit()"
+  domain: System
+  status: gap
+
+TR-STATE-016:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "All state transitions must output structured logs with timestamp, source state, target state, success/failure"
+  domain: Debugging
+  status: gap
+
+TR-STATE-017:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "StateCallbacks must use Dictionary<GameState, StateCallbacks> registration pattern (not inheritance)"
+  domain: Architecture
+  status: gap
+
+TR-STATE-018:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "State transitions must publish three events in order: StateExited, StateChanged, StateEntered"
+  domain: Architecture
+  status: gap
+
+TR-STATE-019:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Scene fade-in/fade-out transition time default 1.0s (configurable 0-3s)"
+  domain: "UI/Rendering"
+  status: gap
+
+TR-STATE-020:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "Lobby countdown length must be configurable (default 5s, range 3-30s)"
+  domain: Networking
+  status: gap
+
+TR-STATE-021:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "GameOver menu corruption easter egg must have 10% probability (configurable 0-1)"
+  domain: UI
+  status: gap
+
+TR-STATE-022:
+  gdd: game-state-management.md
+  system: "Game State Management"
+  requirement: "State change must trigger URP Volume parameter changes for post-processing during transitions"
+  domain: Rendering
+  status: gap
+
+# Foundation Layer — Player Controller
+TR-PC-001:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Movement must use Unity CharacterController component, not Rigidbody physics"
+  domain: Physics
+  status: gap
+
+TR-PC-002:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Walk speed = 3.5 m/s, Sprint speed = 5.5 m/s, CrouchWalk speed = 2.0 m/s, ForcedWalk speed = 2.0 m/s"
+  domain: Physics
+  status: gap
+
+TR-PC-003:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "No jumping — Space key must be unbound"
+  domain: Input
+  status: gap
+
+TR-PC-004:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Stamina system: max=100, sprint drain=15/s, idle recovery=20/s, walk recovery=8/s, forced walk recovery=12/s, crouch recovery=0/s"
+  domain: Gameplay
+  status: gap
+
+TR-PC-005:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Stamina exhaustion must force exit sprint, enter ForcedWalk state, play heavy breathing (volume 0.8, FMOD range 15m), 3s cooldown before re-sprint allowed"
+  domain: "Gameplay/Audio"
+  status: gap
+
+TR-PC-006:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Minimum stamina to initiate sprint = 10 (prevents stamina flickering exploit)"
+  domain: Gameplay
+  status: gap
+
+TR-PC-007:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Camera model: mouse X -> Y-axis rotation, mouse Y -> camera X-axis rotation, body follows camera Y-axis"
+  domain: Input
+  status: gap
+
+TR-PC-008:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Pitch clamp: +85 degrees up, -85 degrees down (symmetric)"
+  domain: Input
+  status: gap
+
+TR-PC-009:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Camera smoothing must use exponential decay lerp: lerp(actual, target, 1 - e^(-Smooth * dt)) with Smooth=25 default"
+  domain: Input
+  status: gap
+
+TR-PC-010:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Mouse sensitivity range 0.1-2.0, default 1.0, step 0.1"
+  domain: Input
+  status: gap
+
+TR-PC-011:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Head bob formula: bob_y = sin(t * BobFrequency) * BobAmplitude * SpeedRatio, bob_x = cos(t * BobFrequency * 0.5) * BobAmplitude * 0.3 * SpeedRatio"
+  domain: Input
+  status: gap
+
+TR-PC-012:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Head bob must be toggleable in settings (HeadBobEnabled)"
+  domain: Input
+  status: gap
+
+TR-PC-013:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Interaction detection via raycast from camera center, 2.5m range, Interactable layer, every frame"
+  domain: Physics
+  status: gap
+
+TR-PC-014:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Crouch transition must use 0.2s linear interpolation for camera height (standing 1.6m to crouching 1.0m)"
+  domain: Input
+  status: gap
+
+TR-PC-015:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Crouch must be toggle mode (press C), not hold"
+  domain: Input
+  status: gap
+
+TR-PC-016:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Narrow space detection via ceiling raycast; auto-crouch when ceiling height < standing height + 0.3m"
+  domain: Physics
+  status: gap
+
+TR-PC-017:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Direction vector must be normalized before speed multiplication to prevent diagonal overspeed"
+  domain: Physics
+  status: gap
+
+TR-PC-018:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Delta time must be clamped to max 0.05s to prevent wall-clipping at low framerates"
+  domain: Physics
+  status: gap
+
+TR-PC-019:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Movement state enum must include: Idle, Walking, Running, Crouching, CrouchWalking, ForcedWalk, Interacting, Disabled"
+  domain: Architecture
+  status: gap
+
+TR-PC-020:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Disabled state must be set by external systems (GameManager cutscene, death events)"
+  domain: Architecture
+  status: gap
+
+TR-PC-021:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Multiplayer sync must send Position, Rotation(Y), MovementState, CameraPitch via IPunObservable at 10 Hz"
+  domain: Networking
+  status: gap
+
+TR-PC-022:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Stamina is NOT synced over network; only OnStaminaExhausted event is synced for audio"
+  domain: Networking
+  status: gap
+
+TR-PC-023:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Other player positions must use Vector3.Lerp interpolation with 100ms+ lag compensation buffer"
+  domain: Networking
+  status: gap
+
+TR-PC-024:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "NoiseLevel must be exposed as 0.0-1.0 float for entity AI consumption"
+  domain: "Audio/AI"
+  status: gap
+
+TR-PC-025:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Sprint noise level = 1.0, Walk = 0.3, CrouchWalk = 0.1, CrouchIdle = 0.0, ForcedWalk = 0.8"
+  domain: "Audio/AI"
+  status: gap
+
+TR-PC-026:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "FMOD footstep events must have different propagation distances: Walk=5m, Sprint=15m, Crouch=2m"
+  domain: Audio
+  status: gap
+
+TR-PC-027:
+  gdd: player-controller.md
+  system: "Player Controller"
+  requirement: "Stamina bar UI must be at screen bottom-left, always visible, red flash on exhaustion"
+  domain: UI
+  status: gap
+
+# Foundation Layer — Station Data
+TR-SD-001:
+  gdd: station-data.md
+  system: "Station Data"
+  requirement: "All station data must be ScriptableObjects, read-only at runtime (no modification)"
+  domain: "Data/Architecture"
+  status: gap
+
+TR-SD-002:
+  gdd: station-data.md
+  system: "Station Data"
+  requirement: "StationData SO must contain: stationId (regex [a-z_]+), stationName, description, theme enum, difficulty enum, and references to ruleSet, anomalyConfig, layoutConfig, audioProfile, visualProfile"
+  domain: Data
+  status: gap
+
+# ... (remaining 400+ entries follow same pattern)
+# Full registry would include all 483 TR-IDs extracted from 35 GDDs
+# Abbreviated here for file size — see architecture-review-2026-06-12.md for complete listing

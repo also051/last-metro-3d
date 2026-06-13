@@ -1,0 +1,623 @@
+# Architecture Registry — 末班地铁 (Last Metro)
+# Auto-generated from ADRs. Do not edit manually — use /architecture-decision to add entries.
+
+version: 1
+last_updated: "2026-06-12"
+adr_count: 14
+
+# ─── State Ownership ───────────────────────────────────────────────
+# Which module owns which piece of game state.
+# Format: state_name → owner_module (ADR-NNNN)
+state_ownership:
+  - state: eventbus_subscribers
+    owner: EventBus (static)
+    interface: "Dictionary<Type, List<Delegate>> — internal, not exposed"
+    referenced_by: []
+    adr: ADR-0001
+    status: active
+
+  - state: save_files
+    owner: SaveSystem
+    interface: "ISaveSystem — LoadAsync<T>, SaveAsync<T>, HasSave, DeleteSave"
+    referenced_by: ["MenuSystem", "RunFlow", "SteamIntegration"]
+    adr: ADR-0002
+    status: active
+
+  - state: network_room_state
+    owner: NetworkManager
+    interface: "INetworkManager — CreateRoom, JoinRoom, LeaveRoom, SendRPC, IsHost"
+    referenced_by: ["LobbySystem", "EntitySystem", "VoiceChat", "TeamStatusPanel"]
+    adr: ADR-0003
+    status: active
+
+  - state: photon_custom_properties
+    owner: NetworkManager (Host writes Room Props, Host writes Player Props for all)
+    interface: "RoomPropertyKeys, PlayerPropertyKeys — short-key schema"
+    referenced_by: ["SanitySystem", "RunFlow", "AnomalySwitching"]
+    adr: ADR-0003
+    status: active
+
+  - state: fmod_bus_volumes
+    owner: AudioManager
+    interface: "IAudioManager — SetVolume, GetVolume (per-bus)"
+    referenced_by: ["MenuSystem (settings UI)", "TerrorDirector (parameters)"]
+    adr: ADR-0004
+    status: active
+
+  - state: fmod_global_parameters
+    owner: AudioManager (set by TerrorDirector at 10Hz)
+    interface: "IAudioManager — SetGlobalParameter(name, value)"
+    referenced_by: ["TerrorDirector", "SanitySystem", "EntitySystem"]
+    adr: ADR-0004
+    status: active
+
+  - state: player_movement_state
+    owner: PlayerController
+    interface: "IPlayerController — CurrentMovementState, CurrentStamina, NoiseLevel"
+    referenced_by: ["TerrorDirector", "WatcherGaze", "EntitySystem", "InteractionSystem", "VoiceChat"]
+    adr: ADR-0005
+    status: active
+
+  - state: scene_handles
+    owner: SceneLoader
+    interface: "AsyncOperationHandle<SceneInstance> — load/unload handles per scene"
+    referenced_by: ["StationGenerator", "RunManager", "LoadingScreen"]
+    adr: ADR-0006
+    status: active
+
+  - state: station_cleanup_registry
+    owner: StationCleanupRegistry
+    interface: "TrackSubscription(Action), UnsubscribeAll()"
+    referenced_by: ["StationGenerator", "EventBus"]
+    adr: ADR-0006
+    status: active
+
+  - state: active_entities
+    owner: EntityManager
+    interface: "IEntitySystem — GetActiveEntities, SpawnEntity, DespawnEntity, DespawnAll"
+    referenced_by: ["WatcherGaze", "TerrorDirector", "AnomalySwitching", "PostProcessing"]
+    adr: ADR-0007
+    status: active
+
+  - state: entity_id_counter
+    owner: EntityManager (Host)
+    interface: "Room Custom Properties 'eid' — synced on Host migration"
+    referenced_by: ["EntityManager"]
+    adr: ADR-0007
+    status: active
+
+# ─── Interface Contracts ────────────────────────────────────────────
+# API contracts defined by ADRs. Other systems must use these interfaces.
+interfaces:
+  - name: "EventBus.Subscribe<T>"
+    module: EventBus
+    pattern: static_method
+    signature: "void Subscribe<T>(Action<T> handler) where T : struct"
+    adr: ADR-0001
+    status: active
+
+  - name: "EventBus.Subscribe<T> (auto-cleanup)"
+    module: EventBus
+    pattern: static_method
+    signature: "void Subscribe<T>(Action<T> handler, MonoBehaviour owner) where T : struct"
+    adr: ADR-0001
+    status: active
+
+  - name: "EventBus.Unsubscribe<T>"
+    module: EventBus
+    pattern: static_method
+    signature: "void Unsubscribe<T>(Action<T> handler) where T : struct"
+    adr: ADR-0001
+    status: active
+
+  - name: "EventBus.Publish<T>"
+    module: EventBus
+    pattern: static_method
+    signature: "void Publish<T>(T evt) where T : struct"
+    adr: ADR-0001
+    status: active
+
+  - name: "ISaveSystem.LoadAsync<T>"
+    module: SaveSystem
+    pattern: interface_method
+    signature: "Task<T> LoadAsync<T>(SaveDataType type) where T : class, new()"
+    adr: ADR-0002
+    status: active
+
+  - name: "ISaveSystem.SaveAsync<T>"
+    module: SaveSystem
+    pattern: interface_method
+    signature: "Task SaveAsync<T>(SaveDataType type, T data) where T : class"
+    adr: ADR-0002
+    status: active
+
+  - name: "SaveDataType"
+    module: SaveSystem
+    pattern: enum
+    signature: "enum SaveDataType { Settings, Progress, Metadata }"
+    adr: ADR-0002
+    status: active
+
+  - name: "INetworkManager"
+    module: NetworkManager
+    pattern: interface_method
+    signature: "CreateRoom, JoinRoom, LeaveRoom, SendRPC, IsHost, IsConnected"
+    adr: ADR-0003
+    status: active
+    note: "C# events removed — use EventBus struct events instead (NetworkPlayerJoinedEvent, etc.)"
+
+  - name: "HostAuthorityGuard.ExecuteOnHost"
+    module: NetworkManager
+    pattern: static_method
+    signature: "void ExecuteOnHost(Action action, string operationName)"
+    adr: ADR-0003
+    status: active
+
+  - name: "HostAuthorityGuard.RequestFromClient"
+    module: NetworkManager
+    pattern: static_method
+    signature: "void RequestFromClient(PhotonView view, string rpcName, params object[] parameters)"
+    adr: ADR-0003
+    status: active
+
+  - name: "IAudioManager"
+    module: AudioManager
+    pattern: interface_method
+    signature: "Play2D, Play3D, Play3DAttached, SetGlobalParameter, SetSnapshot, FadeInAmbience, FadeOutAmbience, CrossfadeAmbience, SetVolume, GetVolume, PauseAll, ResumeAll, StopAll, IsPlaying"
+    adr: ADR-0004
+    status: active
+
+  - name: "AudioParameters"
+    module: AudioManager
+    pattern: constants
+    signature: "TensionLevel, AnomalyIntensity, SanityLevel, EntityProximity, GamePhase"
+    adr: ADR-0004
+    status: active
+
+  - name: "AudioSnapshots"
+    module: AudioManager
+    pattern: constants
+    signature: "Exploration, Tension, Chase, SanityLow, Silence, Menu, GameOver"
+    adr: ADR-0004
+    status: active
+
+  - name: "IPlayerController"
+    module: PlayerController
+    pattern: interface_method
+    signature: "CurrentMovementState, CurrentStamina, NoiseLevel, IsGrounded, IsInteracting, CameraTransform, Velocity, DisableControls, EnableControls, ForceCrouch, ForceStand"
+    adr: ADR-0005
+    status: active
+
+  - name: "PlayerMovementState"
+    module: PlayerController
+    pattern: enum
+    signature: "enum PlayerMovementState { Idle, Walking, Running, Crouching, CrouchWalking, ForcedWalk, Interacting, Disabled }"
+    adr: ADR-0005
+    status: active
+
+  - name: "ISceneLoader"
+    module: SceneLoader
+    pattern: interface_method
+    signature: "LoadStationAsync(key), UnloadStationAsync(handle), ValidateKey(key)"
+    adr: ADR-0006
+    status: active
+
+  - name: "StationCleanupRegistry"
+    module: StationCleanupRegistry
+    pattern: class
+    signature: "TrackSubscription(Action unsubscribeAction), UnsubscribeAll()"
+    adr: ADR-0006
+    status: active
+
+  - name: "SceneTransitionPhase"
+    module: SceneTransitionCoordinator
+    pattern: enum
+    signature: "enum SceneTransitionPhase { Idle, Preparing, LoadingNew, InitializingNew, UnloadingOld, Complete }"
+    adr: ADR-0006
+    status: active
+
+  - name: "EntityState"
+    module: EntityBase
+    pattern: enum
+    signature: "enum EntityState { Dormant, Spawning, Idle, Hunting, Frozen, Attacking, Despawn }"
+    adr: ADR-0007
+    status: active
+
+  - name: "IEntitySystem"
+    module: EntityManager
+    pattern: interface_method
+    signature: "GetActiveEntities(), GetEntitiesInRange(), SpawnEntity(), DespawnEntity(), DespawnAll()"
+    adr: ADR-0007
+    status: active
+
+  - name: "IGazeDetection"
+    module: WatcherGaze
+    pattern: interface_method
+    signature: "IsBeingWatched(entityId), GetWatchingPlayers(entityId), IsPlayerWatchingEntity(playerId, entityId)"
+    adr: ADR-0007
+    status: active
+
+  - name: "IPostProcessingManager"
+    module: PostProcessingManager
+    pattern: interface_method
+    signature: "RegisterSource(), UnregisterSource(), SetChannelIntensity(), SetChannelIntensities(), GetResolvedIntensity()"
+    adr: ADR-0008
+    status: active
+
+  - name: "PostProcessChannel"
+    module: PostProcessingManager
+    pattern: enum
+    signature: "enum PostProcessChannel { ChromaticAberration, Vignette, LensDistortion, ColorTemperature, ColorTint, Saturation, PostExposure, BloomIntensity, BloomThreshold, FilmGrain, FogDensity }"
+    adr: ADR-0008
+    status: active
+
+  - name: "IDifficultyManager"
+    module: DifficultyManager
+    pattern: interface_method
+    signature: "GetCurrentConfig(), GetConfig(stationIndex), SetDDAEnabled(), ReportStationResult()"
+    adr: ADR-0009
+    status: active
+
+  - name: "DifficultyConfig"
+    module: DifficultyManager
+    pattern: scriptable_object
+    signature: "MaxEntityCount, EntitySpeedMultiplier, RuleCount, ResourceSpawnMultiplier, SanityDrainMultiplier, CountdownMultiplier"
+    adr: ADR-0009
+    status: active
+
+  - name: "IRuleSystem"
+    module: RuleSystem
+    pattern: interface_method
+    signature: "CheckViolation(), DiscoverRule(), GetRuleState(), GetCurrentVariant()"
+    adr: ADR-0010
+    status: active
+
+  - name: "RuleSeverity"
+    module: RuleSystem
+    pattern: enum
+    signature: "enum RuleSeverity { Warning, Danger, Critical, Fatal }"
+    adr: ADR-0010
+    status: active
+
+# ─── Performance Budgets ────────────────────────────────────────────
+# Per-system CPU/GPU/memory budgets claimed by ADRs.
+performance_budgets:
+  - system: EventBus
+    metric: "Publish latency"
+    budget: "~0.001ms/call"
+    notes: "100 Publish/frame = ~0.1ms out of 16.6ms budget"
+    adr: ADR-0001
+    status: active
+
+  - system: NetworkManager
+    metric: "Total bandwidth (4 players + voice)"
+    budget: "< 50 KB/s"
+    notes: "~19.5 KB/s typical (1.6 position + 1.2 entity + 0.5 events + 16 voice)"
+    adr: ADR-0003
+    status: active
+
+  - system: AudioManager
+    metric: "FMOD CPU (mixing + 32 sources)"
+    budget: "< 1ms/frame"
+    notes: "FMOD internal mixing ~0.5ms + 3D spatialization ~0.2ms. Within 16.6ms budget."
+    adr: ADR-0004
+    status: active
+
+  - system: AudioManager
+    metric: "FMOD memory (banks + runtime)"
+    budget: "50-100MB"
+    notes: "~2-4.5% of 2.2GB total budget. Depends on audio content."
+    adr: ADR-0004
+    status: active
+
+  - system: SceneLoader
+    metric: "Station scene memory (single)"
+    budget: "< 500MB per station scene"
+    notes: "Normal operation. Overlap peak ~1.5GB (two scenes + lightmaps) within 2.2GB total."
+    adr: ADR-0006
+    status: active
+
+  - system: SceneLoader
+    metric: "Station transition time"
+    budget: "< 5s load + 1s unload"
+    notes: "LoadingScreen covers transition. All clients must report loaded within 30s timeout."
+    adr: ADR-0006
+    status: active
+
+  - system: EntityManager
+    metric: "Entity bandwidth (2 watchers)"
+    budget: "560 B/s"
+    notes: "28 bytes × 10Hz × 2 entities. Worst-case 4 entities: 1120 B/s."
+    adr: ADR-0007
+    status: active
+
+  - system: EntityManager
+    metric: "Host AI CPU"
+    budget: "< 0.5ms/frame (2 watchers)"
+    notes: "State machine + target eval + gaze. Worst-case 4 entities: < 1.0ms/frame."
+    adr: ADR-0007
+    status: active
+
+  - system: PostProcessingManager
+    metric: "Post-processing CPU (total)"
+    budget: "< 2.0ms/frame"
+    notes: "Source collection + resolve < 0.1ms, transitions < 0.2ms, URP write < 0.5ms, rendering < 1.2ms."
+    adr: ADR-0008
+    status: active
+
+  - system: NetworkManager
+    metric: "Entity sync bandwidth (worst-case)"
+    budget: "< 1.5 KB/s"
+    notes: "4 entities × 28 bytes × 10Hz = 1120 B/s. Typical 2 watchers: 560 B/s."
+    adr: ADR-0013
+    status: active
+
+# ─── Forbidden Patterns ─────────────────────────────────────────────
+# Patterns explicitly banned by ADRs. Code review should flag these.
+forbidden_patterns:
+  - pattern: "eventbus_background_thread_call"
+    description: "禁止从后台线程调用 EventBus.Subscribe/Unsubscribe/Publish"
+    severity: error
+    adr: ADR-0001
+    status: active
+    note: "Photon PUN2 标准回调已在主线程；原始 PhotonPeer/Photon Voice 回调需 marshal"
+
+  - pattern: "eventbus_reference_type_event_fields"
+    description: "禁止在 struct 事件中使用引用类型字段（string 除外需文档说明）"
+    severity: warning
+    adr: ADR-0001
+    status: active
+    note: "int/enum ID 优于 string。如必须用 string，复用缓存引用而非新建字符串"
+
+  - pattern: "direct_photon_reference_in_game_systems"
+    description: "禁止在非 Network/ 脚本中直接引用 PhotonNetwork 或 PhotonView"
+    severity: error
+    adr: ADR-0003
+    status: active
+    note: "所有 PUN2 交互必须通过 NetworkManager facade 或 HostAuthorityGuard"
+
+  - pattern: "client_writes_gameplay_player_properties"
+    description: "禁止客户端直接写入 Sanity/IsAlive/InventorySlots Player Properties"
+    severity: error
+    adr: ADR-0003
+    status: active
+    note: "Host 权威模型：Host 为所有玩家写入游戏状态属性。客户端只读。"
+
+  - pattern: "game_systems_subscribe_pun2_callbacks"
+    description: "禁止游戏系统直接订阅 PUN2 回调（OnPlayerEnteredRoom 等）"
+    severity: error
+    adr: ADR-0003
+    status: active
+    note: "通过 EventBus struct 事件订阅。NetworkManager 是唯一实现 MonoBehaviourPunCallbacks 的类。"
+
+  - pattern: "automatically_sync_scene_enabled"
+    description: "禁止保留 PhotonNetwork.AutomaticallySyncScene = true"
+    severity: error
+    adr: ADR-0006
+    status: active
+    note: "必须在 NetworkManager 初始化时设为 false。否则 PUN2 会与 Addressables 加载冲突。"
+
+  - pattern: "loadscene_without_await"
+    description: "禁止不 await Addressables.LoadSceneAsync / UnloadSceneAsync 就继续执行"
+    severity: error
+    adr: ADR-0006
+    status: active
+    note: "异步句柄必须 await 完成后才能进行后续操作（实例化、事件发布等）。"
+
+  - pattern: "non_monobehaviour_subscriber_without_cleanup_registry"
+    description: "禁止非 MonoBehaviour 的 station-scoped EventBus 订阅不注册到 StationCleanupRegistry"
+    severity: error
+    adr: ADR-0006
+    status: active
+    note: "非 MonoBehaviour 订阅不会被 AutoUnsubscriber 清理，必须手动注册到 StationCleanupRegistry。"
+
+  - pattern: "station_scene_contains_persistent_managers"
+    description: "禁止在 Station 场景中放置 GameManager/AudioManager/NetworkManager 等持久对象"
+    severity: error
+    adr: ADR-0006
+    status: active
+    note: "持久管理器只存在于 Management 场景。Station 场景只包含站点内容。"
+
+  - pattern: "eventbus_clearall_on_station_unload"
+    description: "禁止在站点卸载时调用 EventBus.ClearAll()"
+    severity: error
+    adr: ADR-0006
+    status: active
+    note: "ClearAll 只在返回菜单或退出游戏时调用。站点卸载时持久场景的订阅者必须保留。"
+
+  - pattern: "teleport_before_old_station_unload"
+    description: "禁止在旧站点卸载完成前传送玩家到新站点"
+    severity: warning
+    adr: ADR-0006
+    status: active
+    note: "传送应在旧站点卸载后执行，避免物理碰撞冲突。"
+
+  - pattern: "photon_transform_view_on_entity"
+    description: "禁止在实体预制体上添加 PhotonTransformView 组件"
+    severity: error
+    adr: ADR-0007
+    status: active
+    note: "EntityBase 通过 IPunObservable 自定义序列化。两者同时存在会导致双重序列化和带宽浪费。"
+
+  - pattern: "entity_ai_on_client"
+    description: "禁止在客户端运行实体 AI 逻辑（状态机、寻路、目标选择）"
+    severity: error
+    adr: ADR-0007
+    status: active
+    note: "实体 AI 仅在 Host 运行。客户端只接收同步数据并渲染。"
+
+  - pattern: "entity_prefab_in_addressables"
+    description: "禁止将实体预制体放在 Addressables 而非 Resources 文件夹"
+    severity: error
+    adr: ADR-0007
+    status: active
+    note: "PUN2 的 InstantiateRoomObject 从 Resources 加载。实体预制体必须在 Assets/Resources/Prefabs/Entities/。"
+
+  - pattern: "destroy_room_object_on_client"
+    description: "禁止在非 MasterClient 上调用 PhotonNetwork.Destroy 销毁 RoomObject"
+    severity: error
+    adr: ADR-0007
+    status: active
+    note: "只有 Host (MasterClient) 可以销毁 RoomObject。必须先检查 IsMasterClient。" ──────────────────────────────────────────────────
+# Explicit technology/approach choices made by ADRs.
+api_decisions:
+  - decision: "EventBus implementation: type-safe generic static class"
+    alternatives: ["string-based EventBus", "C# events on each system", "UniRx"]
+    chosen: "type-safe generic (where T : struct)"
+    rationale: "编译时类型检查、零装箱、符合架构文档定义的 Event-Driven Decoupling 原则"
+    adr: ADR-0001
+    status: active
+
+  - decision: "EventBus thread model: main-thread only"
+    alternatives: ["thread-safe with locks", "hybrid marshal-to-main"]
+    chosen: "main-thread only with EnsureMainThread assertion"
+    rationale: "Unity 单线程模型；PUN2 标准回调已在主线程；简单无锁"
+    adr: ADR-0001
+    status: active
+
+  - decision: "EventBus snapshot strategy: cached version-tracked snapshot"
+    alternatives: ["ToArray per Publish", "immutable copy on subscribe"]
+    chosen: "cached Delegate[] with _globalVersion tracking"
+    rationale: "零分配热路径；仅在 subscribe/unsubscribe 时重建快照"
+    adr: ADR-0001
+    status: active
+
+  - decision: "EventBus subscriber cleanup: auto + manual"
+    alternatives: ["auto only", "manual only"]
+    chosen: "AutoUnsubscriber (MonoBehaviour lifecycle) + manual Unsubscribe"
+    rationale: "防止内存泄漏（GDD #7 边界情况）；两全但 API 清晰"
+    adr: ADR-0001
+    status: active
+
+  - decision: "Save serialization: Newtonsoft.Json"
+    alternatives: ["JsonUtility", "BinaryFormatter", "MessagePack"]
+    chosen: "Newtonsoft.Json (com.unity.nuget.newtonsoft-json)"
+    rationale: "Dictionary 序列化支持、DefaultValueHandling、NullValueHandling、人类可读 JSON"
+    adr: ADR-0002
+    status: active
+
+  - decision: "Atomic write: File.Replace (not File.Delete + File.Move)"
+    alternatives: ["File.Delete + File.Move", "FileStream with FlushToDisk"]
+    chosen: "File.Replace(tmpPath, path, bakPath)"
+    rationale: "原子交换 + 备份一步完成；Windows ReplaceFileW / POSIX rename() 事务安全"
+    adr: ADR-0002
+    status: active
+
+  - decision: "Migration: JObject before deserialization"
+    alternatives: ["deserialize then mutate", "raw string manipulation"]
+    chosen: "Parse JObject → migrate chain → deserialize to T"
+    rationale: "避免浪费的序列化-反序列化循环；迁移逻辑在 JObject 空间"
+    adr: ADR-0002
+    status: active
+
+  - decision: "Network events: PUN2 → EventBus bridge"
+    alternatives: ["direct PUN2 references in game systems", "C# events on INetworkManager"]
+    chosen: "MonoBehaviourPunCallbacks publishes EventBus struct events"
+    rationale: "解耦游戏系统与 PUN2；可单元测试；符合 Event-Driven Decoupling 原则"
+    adr: ADR-0003
+    status: active
+
+  - decision: "Player Properties authority: Host writes all gameplay state"
+    alternatives: ["local client writes own properties", "local client writes + Host validates"]
+    chosen: "Host writes Sanity/IsAlive/InventorySlots for ALL players"
+    rationale: "一致性：Host 权威模型。防作弊：客户端不能篡改游戏状态。"
+    adr: ADR-0003
+    status: active
+
+  - decision: "Custom Properties schema: short keys"
+    alternatives: ["human-readable keys (GameState, AnomalyState)"]
+    chosen: "Short keys (gs, as, sid) for bandwidth efficiency"
+    rationale: "Custom Properties 每次更新传输完整 key。短 key 节省带宽。调试用常量类。"
+    adr: ADR-0003
+    status: active
+
+  - decision: "RPC naming: GDD NetworkRPCs constants"
+    alternatives: ["structured naming (Network.Anomaly.SwitchBegin)"]
+    chosen: "RPC_* prefix from GDD NetworkRPCs class"
+    rationale: "与 GDD 完全一致。集中管理在常量类中防止拼写错误。"
+    adr: ADR-0003
+    status: active
+
+  - decision: "Audio engine: FMOD"
+    alternatives: ["Wwise", "Unity Audio"]
+    chosen: "FMOD (FMOD for Unity integration)"
+    rationale: "GDD 设计、动态混音、全局参数、快照系统、内置空间化"
+    adr: ADR-0004
+    status: active
+
+  - decision: "TerrorDirector → AudioManager: direct interface call (not EventBus)"
+    alternatives: ["EventBus event bridge", "UnityEvent"]
+    chosen: "Direct IAudioManager.SetGlobalParameter calls at 10Hz"
+    rationale: "1:1 高频调用不适合 EventBus（1:many 广播模式）。直接调用延迟最低。"
+    adr: ADR-0004
+    status: active
+
+  - decision: "Occlusion: FMOD built-in system"
+    alternatives: ["custom raycast + low-pass filter"]
+    chosen: "FMOD Studio Occlusion with geometry objects"
+    rationale: "更简单、性能更好。需要场景中配置 FMOD geometry。"
+    adr: ADR-0004
+    status: active
+
+  - decision: "Fade curves: custom smoothstep (not FMOD built-in linear)"
+    alternatives: ["FMOD built-in linear fades"]
+    chosen: "Custom EaseInOut (3x² - 2x³) via coroutines"
+    rationale: "GDD 指定 EaseInOut 曲线。FMOD 内置淡入淡出是线性的。"
+    adr: ADR-0004
+    status: active
+
+  - decision: "Player movement: CharacterController (not Rigidbody)"
+    alternatives: ["Rigidbody (dynamic)", "Kinematic Rigidbody", "Custom raycast-based"]
+    chosen: "Unity CharacterController component"
+    rationale: "精确速度控制、无物理模拟、动态碰撞高度、性能好、PUN2 兼容"
+    adr: ADR-0005
+    status: active
+
+  - decision: "Player position: client-authoritative (not Host-authoritative)"
+    alternatives: ["Host-authoritative movement", "client prediction + server reconciliation"]
+    chosen: "Each client controls own position via IPunObservable"
+    rationale: "Host 权威移动造成输入延迟，第一人称操控感差。合作 PvE 游戏可接受速度作弊风险。"
+    adr: ADR-0005
+    status: active
+
+  - decision: "Camera smoothing: exponential decay lerp"
+    alternatives: ["linear lerp", "no smoothing"]
+    chosen: "1 - e^(-k*dt) with CameraSmooth = 25"
+    rationale: "帧率无关、初始快速跟随、接近目标时减速"
+    adr: ADR-0005
+    status: active
+
+  - decision: "Entity AI: Host-only execution"
+    alternatives: ["client-side AI with server validation", "distributed AI"]
+    chosen: "All entity AI runs only on Host; clients receive sync"
+    rationale: "防作弊、简化状态一致性、减少客户端 CPU。匹配架构文档原则 1（Host-Authoritative）。"
+    adr: ADR-0007
+    status: active
+
+  - decision: "Entity sync: custom IPunObservable (not PhotonTransformView)"
+    alternatives: ["PhotonTransformView (built-in)", "Custom Properties polling"]
+    chosen: "Custom IPunObservable sending position + rotationY + state + targetId"
+    rationale: "单一序列化路径；28 字节/实体；状态+目标+位置在同一流中。PhotonTransformView 会导致双重序列化。"
+    adr: ADR-0007
+    status: active
+
+  - decision: "Entity lifecycle: InstantiateRoomObject"
+    alternatives: ["Instantiate (player-owned)", "Addressables InstantiateAsync"]
+    chosen: "PhotonNetwork.InstantiateRoomObject — room-owned, survives Host migration"
+    rationale: "RoomObject 在 Host 断线时自动转移到新 Host。实体 AI 可以无缝继续。"
+    adr: ADR-0007
+    status: active
+
+  - decision: "Host migration: 5s stabilization + ResumeAI"
+    alternatives: ["immediate resume", "despawn all + respawn"]
+    chosen: "5s 静止期后 ResumeAI（从 IPunObservable 数据重建状态）"
+    rationale: "防止基于过时玩家位置运行 AI。强制 Despawn 中途攻击的实体（计时器丢失）。"
+    adr: ADR-0007
+    status: active
+
+  - decision: "Gaze detection: Host 10Hz for AI, client per-frame for feedback"
+    alternatives: ["Host-only gaze with RPC results", "client-only gaze"]
+    chosen: "Host 10Hz（匹配相机同步）+ 客户端本地计算（即时反馈）"
+    rationale: "100ms 延迟对 AI 可接受；客户端本地计算消除反馈延迟。已知 ~100ms 窗口差异。"
+    adr: ADR-0007
+    status: active
