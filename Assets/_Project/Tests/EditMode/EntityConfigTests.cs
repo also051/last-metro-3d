@@ -216,10 +216,11 @@ namespace LastMetro.Tests
         [Test]
         public void EntityNearPlayerEvent_ConstructsCorrectly()
         {
-            var evt = new EntityNearPlayerEvent(1, 2, 5.5f);
+            var evt = new EntityNearPlayerEvent(1, EntityType.Watcher, 5.5f, true);
             Assert.AreEqual(1, evt.EntityId);
-            Assert.AreEqual(2, evt.PlayerId);
+            Assert.AreEqual(EntityType.Watcher, evt.EntityType);
             Assert.AreEqual(5.5f, evt.Distance, 0.001f);
+            Assert.IsTrue(evt.IsAttack);
         }
 
         [Test]

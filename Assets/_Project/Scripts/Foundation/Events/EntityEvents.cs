@@ -69,19 +69,22 @@ namespace LastMetro.Events.Entity
     }
 
     /// <summary>
-    /// Published when an entity gets near a player.
+    /// Published when an entity gets near a player or attacks.
     /// </summary>
     public readonly struct EntityNearPlayerEvent
     {
         public readonly int EntityId;
-        public readonly int PlayerId;
+        public readonly EntityType EntityType;
         public readonly float Distance;
+        public readonly bool IsAttack;
 
-        public EntityNearPlayerEvent(int entityId, int playerId, float distance)
+        public EntityNearPlayerEvent(int entityId, EntityType entityType,
+            float distance, bool isAttack = false)
         {
             EntityId = entityId;
-            PlayerId = playerId;
+            EntityType = entityType;
             Distance = distance;
+            IsAttack = isAttack;
         }
     }
 }
