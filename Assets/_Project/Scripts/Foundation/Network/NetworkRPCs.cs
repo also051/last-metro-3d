@@ -96,5 +96,18 @@ namespace LastMetro.Network
 
         /// <summary>Host sends full game state snapshot to reconnecting client.</summary>
         public const string GameStateSnapshot = "RPC_GameStateSnapshot";
+
+        // ================================================================
+        // Lobby
+        // ================================================================
+
+        /// <summary>Host starts departure countdown.</summary>
+        public const string LobbyCountdownStart = "RPC_LobbyCountdownStart";
+
+        /// <summary>Host cancels departure countdown.</summary>
+        public const string LobbyCountdownCancel = "RPC_LobbyCountdownCancel";
+
+        /// <summary>Host kicks a player from the lobby.</summary>
+        public const string KickPlayer = "RPC_KickPlayer";
     }
 }

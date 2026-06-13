@@ -1,0 +1,37 @@
+sprint: 4
+name: Lobby System
+goal: "实现多人游戏大厅 — 房间管理、准备状态、倒计时"
+duration: "5天"
+stories:
+  - id: LOBBY-001
+    title: "Lobby Events + Config"
+    file: "production/epics/lobby-system/story-001-lobby-events-config.md"
+    status: done
+    estimate: "1.5h"
+    actual: "0.5h"
+  - id: LOBBY-002
+    title: "ILobbyManager Interface"
+    file: "production/epics/lobby-system/story-002-ilobby-manager.md"
+    status: done
+    estimate: "1h"
+    actual: "0.25h"
+  - id: LOBBY-003
+    title: "LobbyManager Core"
+    file: "production/epics/lobby-system/story-003-lobby-manager-core.md"
+    status: done
+    estimate: "3h"
+    actual: "0.5h"
+  - id: LOBBY-004
+    title: "Lobby System Tests"
+    file: "production/epics/lobby-system/story-004-lobby-tests.md"
+    status: done
+    estimate: "2h"
+    actual: "0.5h"
+summary: |
+  Sprint 4 实现大厅系统核心逻辑：
+  - 9个 Lobby 事件 struct
+  - LobbyRoomConfig ScriptableObject
+  - ILobbyManager 接口
+  - LobbyManager 核心实现（房间管理、准备状态、倒计时、踢人）
+  - LobbyValidator 验证工具
+  - 综合测试套件
