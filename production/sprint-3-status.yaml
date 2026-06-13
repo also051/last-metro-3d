@@ -1,0 +1,50 @@
+sprint: 3
+name: Network Foundation
+goal: "实现网络基础层 — 事件、常量、权限守卫、接口"
+duration: "5天"
+stories:
+  - id: NET-001
+    title: "Network Event Structs"
+    file: "production/epics/network-manager/story-001-network-events.md"
+    status: done
+    estimate: "1.5h"
+    actual: "0.5h"
+  - id: NET-002
+    title: "Network Constants"
+    file: "production/epics/network-manager/story-002-network-constants.md"
+    status: done
+    estimate: "1h"
+    actual: "0.5h"
+  - id: NET-003
+    title: "HostAuthorityGuard"
+    file: "production/epics/network-manager/story-003-host-authority-guard.md"
+    status: done
+    estimate: "1.5h"
+    actual: "0.5h"
+  - id: NET-004
+    title: "INetworkManager Interface"
+    file: "production/epics/network-manager/story-004-inetwork-manager.md"
+    status: done
+    estimate: "1h"
+    actual: "0.25h"
+  - id: NET-005
+    title: "NetworkManager Facade"
+    file: "production/epics/network-manager/story-005-network-manager-facade.md"
+    status: done
+    estimate: "3h"
+    actual: "0.5h"
+    note: "带条件编译stub，安装PUN2后启用完整实现"
+  - id: NET-006
+    title: "Network Foundation Tests"
+    file: "production/epics/network-manager/story-006-network-tests.md"
+    status: done
+    estimate: "2h"
+    actual: "0h"  # 测试已在各story中完成
+summary: |
+  Sprint 3 实现网络基础层（纯C#，不依赖PUN2安装）：
+  - 13个网络事件结构体（EventBus桥接）
+  - RoomPropertyKeys + PlayerPropertyKeys + NetworkRPCs 常量
+  - HostAuthorityGuard 权限守卫（可测试的mock适配器模式）
+  - INetworkManager 接口定义
+  - NetworkManager PUN2门面（需要PUN2安装）
+  - 综合测试套件
