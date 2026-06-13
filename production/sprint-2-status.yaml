@@ -1,0 +1,49 @@
+sprint: 2
+name: Player Controller Core
+goal: "实现第一人称玩家控制器 — 移动、相机、耐力、交互"
+duration: "5天"
+stories:
+  - id: PC-001
+    title: "PlayerConfig ScriptableObject"
+    file: "production/epics/player-controller/story-001-player-config.md"
+    status: done
+    estimate: "1h"
+    actual: "1h"
+  - id: PC-002
+    title: "Movement State Machine"
+    file: "production/epics/player-controller/story-002-movement-state-machine.md"
+    status: done
+    estimate: "3h"
+    actual: "3h"
+  - id: PC-003
+    title: "Camera Control"
+    file: "production/epics/player-controller/story-003-camera-control.md"
+    status: done
+    estimate: "2h"
+    actual: "2h"
+  - id: PC-004
+    title: "Stamina System"
+    file: "production/epics/player-controller/story-004-stamina-system.md"
+    status: done
+    estimate: "2h"
+    actual: "2h"
+  - id: PC-005
+    title: "Interaction Raycast"
+    file: "production/epics/player-controller/story-005-interaction.md"
+    status: done
+    estimate: "2h"
+    actual: "2h"
+  - id: PC-006
+    title: "PlayerController Unit Tests"
+    file: "production/epics/player-controller/story-006-player-tests.md"
+    status: done
+    estimate: "2h"
+    actual: "0.5h"
+summary: |
+  Sprint 2 完成。PlayerController 全功能实现：
+  - PlayerConfig ScriptableObject（所有调优参数）
+  - 8状态有限状态机（Idle/Walking/Running/Crouching/CrouchWalking/ForcedWalk/Interacting/Disabled）
+  - 第一人称相机（指数平滑、pitch ±85°、头部晃动）
+  - 耐力系统（消耗15/s、恢复20/5/s、耗尽冷却3s）
+  - 交互raycast（2.5m范围、IInteractable接口）
+  - 55+ EditMode 测试通过

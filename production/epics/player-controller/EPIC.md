@@ -3,8 +3,8 @@
 > **Layer**: Core
 > **GDD**: design/gdd/player-controller.md
 > **Architecture Module**: Core/PlayerController
-> **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories player-controller`
+> **Status**: In Progress — Sprint 2
+> **Stories**: 6 stories created, PC-001 through PC-006
 
 ## Overview
 

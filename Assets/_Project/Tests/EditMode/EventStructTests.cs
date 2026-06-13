@@ -30,7 +30,9 @@ namespace LastMetro.Tests
             typeof(EntityStateChangedEvent),
             typeof(AnomalyDetectedEvent),
             typeof(SaveCompletedEvent),
-            typeof(LoadCompletedEvent)
+            typeof(LoadCompletedEvent),
+            typeof(StaminaChangedEvent),
+            typeof(StaminaExhaustedEvent)
         };
 
         // ----------------------------------------------------------------

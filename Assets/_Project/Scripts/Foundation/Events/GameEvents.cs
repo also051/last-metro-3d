@@ -174,4 +174,68 @@ namespace LastMetro.Events
             DataType = dataType;
         }
     }
+
+    // ====================================================================
+    // Player Events
+    // ====================================================================
+
+    /// <summary>
+    /// Published when a player's stamina value changes.
+    /// Size: 12 bytes (int + int + int).
+    /// </summary>
+    public readonly struct StaminaChangedEvent
+    {
+        public readonly int PlayerId;
+        public readonly int CurrentStamina;  // Rounded to int for event
+        public readonly int MaxStamina;
+
+        public StaminaChangedEvent(int playerId, int currentStamina, int maxStamina)
+        {
+            PlayerId = playerId;
+            CurrentStamina = currentStamina;
+            MaxStamina = maxStamina;
+        }
+    }
+
+    /// <summary>
+    /// Published when a player's stamina is exhausted (reaches 0).
+    /// Size: 4 bytes (1 × int).
+    /// </summary>
+    public readonly struct StaminaExhaustedEvent
+    {
+        public readonly int PlayerId;
+
+        public StaminaExhaustedEvent(int playerId)
+        {
+            PlayerId = playerId;
+        }
+    }
+
+    /// <summary>
+    /// Published when a player starts interacting with an object.
+    /// Size: 4 bytes (1 × int).
+    /// </summary>
+    public readonly struct InteractionStartedEvent
+    {
+        public readonly int PlayerId;
+
+        public InteractionStartedEvent(int playerId)
+        {
+            PlayerId = playerId;
+        }
+    }
+
+    /// <summary>
+    /// Published when a player completes or cancels an interaction.
+    /// Size: 4 bytes (1 × int).
+    /// </summary>
+    public readonly struct InteractionCompletedEvent
+    {
+        public readonly int PlayerId;
+
+        public InteractionCompletedEvent(int playerId)
+        {
+            PlayerId = playerId;
+        }
+    }
 }

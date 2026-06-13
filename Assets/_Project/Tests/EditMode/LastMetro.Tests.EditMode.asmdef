@@ -2,7 +2,8 @@
     "name": "LastMetro.Tests.EditMode",
     "rootNamespace": "LastMetro.Tests.EditMode",
     "references": [
-        "LastMetro.Foundation"
+        "LastMetro.Foundation",
+        "LastMetro.Player"
     ],
     "includePlatforms": [
         "Editor"
