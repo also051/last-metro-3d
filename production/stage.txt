@@ -1,2 +1,2 @@
 Pre-Production
-Sprint 4 — Lobby System
+Sprint 5 — Entity AI System ✅

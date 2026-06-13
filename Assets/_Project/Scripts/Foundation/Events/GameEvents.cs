@@ -114,24 +114,6 @@ namespace LastMetro.Events
     }
 
     /// <summary>
-    /// Published when an entity transitions between states.
-    /// Size: 12 bytes (int + 2 × int-sized enum).
-    /// </summary>
-    public readonly struct EntityStateChangedEvent
-    {
-        public readonly int EntityId;
-        public readonly EntityState PreviousState;
-        public readonly EntityState NewState;
-
-        public EntityStateChangedEvent(int entityId, EntityState previousState, EntityState newState)
-        {
-            EntityId = entityId;
-            PreviousState = previousState;
-            NewState = newState;
-        }
-    }
-
-    /// <summary>
     /// Published when an anomaly is detected or completes switching.
     /// Size: 8 bytes (int + int-sized enum).
     /// </summary>

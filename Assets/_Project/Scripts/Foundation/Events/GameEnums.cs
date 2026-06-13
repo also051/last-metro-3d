@@ -53,6 +53,16 @@ namespace LastMetro.Events
     }
 
     /// <summary>
+    /// Entity types. Each has distinct AI behavior.
+    /// </summary>
+    public enum EntityType
+    {
+        Watcher,     // 注视者 — 被注视时停止移动
+        Mimic,       // 模仿者 — 伪装成队友
+        Hunter       // 追猎者 — 被噪音吸引
+    }
+
+    /// <summary>
     /// Anomaly switching states. Controls station anomaly behavior.
     /// </summary>
     public enum AnomalyState

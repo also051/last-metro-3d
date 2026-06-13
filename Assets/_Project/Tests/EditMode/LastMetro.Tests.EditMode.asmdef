@@ -4,7 +4,8 @@
     "references": [
         "LastMetro.Foundation",
         "LastMetro.Player",
-        "LastMetro.Lobby"
+        "LastMetro.Lobby",
+        "LastMetro.Entities"
     ],
     "includePlatforms": [
         "Editor"

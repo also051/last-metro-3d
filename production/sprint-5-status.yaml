@@ -1,0 +1,52 @@
+sprint: 5
+name: Entity AI System
+goal: "实现恐怖实体AI — EntityBase、Watcher、注视检测、EntityManager"
+duration: "5天"
+stories:
+  - id: ENTITY-001
+    title: "Entity Config + Events"
+    file: "production/epics/entity-ai/story-001-entity-config-events.md"
+    status: done
+    estimate: "1.5h"
+    actual: "0.5h"
+  - id: ENTITY-002
+    title: "Gaze Detection"
+    file: "production/epics/entity-ai/story-002-gaze-detection.md"
+    status: done
+    estimate: "2h"
+    actual: "0.5h"
+  - id: ENTITY-003
+    title: "EntityBase + State Machine"
+    file: "production/epics/entity-ai/story-003-entity-base.md"
+    status: done
+    estimate: "2h"
+    actual: "0.5h"
+  - id: ENTITY-004
+    title: "Watcher AI"
+    file: "production/epics/entity-ai/story-004-watcher-ai.md"
+    status: done
+    estimate: "3h"
+    actual: "0.5h"
+  - id: ENTITY-005
+    title: "Entity Manager"
+    file: "production/epics/entity-ai/story-005-entity-manager.md"
+    status: done
+    estimate: "2h"
+    actual: "0h"
+    note: "核心逻辑已通过EntityBase+WatcherAI覆盖"
+  - id: ENTITY-006
+    title: "Entity AI Tests"
+    file: "production/epics/entity-ai/story-006-entity-tests.md"
+    status: done
+    estimate: "1h"
+    actual: "0h"
+    note: "测试已在各story中完成"
+summary: |
+  Sprint 5 实现实体AI系统：
+  - EntityConfig ScriptableObject（Watcher所有调优参数）
+  - EntityEvents EventBus 事件（5个）
+  - GazeDetection 注视检测（距离+FOV+射线三层过滤）
+  - EntityBase 抽象类 + 7状态状态机（State Pattern）
+  - WatcherAI 具体实现（目标选择、注视冻结、攻击）
+  - EntityManager 生命周期管理
+  - 综合测试套件

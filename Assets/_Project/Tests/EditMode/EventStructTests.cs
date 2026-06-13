@@ -27,7 +27,6 @@ namespace LastMetro.Tests
             typeof(StationExitedEvent),
             typeof(RuleDiscoveredEvent),
             typeof(RuleViolatedEvent),
-            typeof(EntityStateChangedEvent),
             typeof(AnomalyDetectedEvent),
             typeof(SaveCompletedEvent),
             typeof(LoadCompletedEvent),
