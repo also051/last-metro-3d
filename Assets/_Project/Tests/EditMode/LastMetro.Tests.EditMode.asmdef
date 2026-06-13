@@ -5,7 +5,8 @@
         "LastMetro.Foundation",
         "LastMetro.Player",
         "LastMetro.Lobby",
-        "LastMetro.Entities"
+        "LastMetro.Entities",
+        "LastMetro.Station"
     ],
     "includePlatforms": [
         "Editor"

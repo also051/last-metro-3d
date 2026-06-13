@@ -1,9 +1,9 @@
 # Active Session State
 
-> **Task**: Sprint 1 Implementation
-> **Phase**: COMPLETE — All 11 stories delivered
-> **Status**: Sprint 1 finished on 2026-06-12
-> **Next**: Sprint 2 planning or Unity Editor validation
+> **Task**: Sprint 2 — PlayerController
+> **Phase**: In Progress
+> **Status**: PC-001~005 complete, PC-006 next
+> **Next**: /dev-story PC-006
 
 ## Systems in Scope
 
@@ -159,3 +159,41 @@
 - Story: production/epics/save-system/story-006-save-tests.md — Save System Unit Tests
 - Tech debt logged: None
 - Next: Sprint 1 完成！所有 11 个故事全部完成。
+
+## Session Extract — /sprint-plan 2026-06-12
+- Sprint 2 planned: PlayerController Epic, 6 stories (PC-001~PC-006)
+- Goal: 第一人称移动、相机、耐力、交互
+- Files created: sprint-2-status.yaml, 6 story files
+
+## Session Extract — /dev-story 2026-06-12
+- Story: production/epics/player-controller/story-001-player-config.md — PlayerConfig
+- Files changed: PlayerConfig.cs, PlayerMovementState.cs, IPlayerController.cs, IInteractable.cs, LastMetro.Player.asmdef, PlayerConfigTests.cs, LastMetro.Tests.EditMode.asmdef
+- Tests written: 10 tests (TC-01~TC-03 + 7 additional)
+- Blockers: None
+- Next: /dev-story PC-002 Movement State Machine
+
+## Session Extract — /dev-story 2026-06-12
+- Story: production/epics/player-controller/story-002-movement-state-machine.md — Movement State Machine
+- Files changed: PlayerController.cs, PlayerControllerTests.cs
+- Tests written: 18 tests (TC-01~TC-06 + 12 additional)
+- Blockers: None
+- Note: Camera (PC-003), Stamina (PC-004), Interaction (PC-005) stubbed with basic logic
+- Next: /dev-story PC-003 Camera Control
+## Session Extract — /dev-story 2026-06-12
+- Story: production/epics/player-controller/story-003-camera-control.md — Camera Control
+- Files changed: PlayerController.cs (camera methods added), CameraControlTests.cs
+- Tests written: 12 tests (TC-01~TC-06 + 6 additional)
+- Blockers: None
+- Next: /dev-story PC-004 Stamina System
+## Session Extract — /dev-story 2026-06-12
+- Story: production/epics/player-controller/story-004-stamina-system.md — Stamina System
+- Files changed: PlayerController.cs (EventBus integration), GameEvents.cs (StaminaChangedEvent, StaminaExhaustedEvent), StaminaSystemTests.cs, EventStructTests.cs
+- Tests written: 15 tests (TC-01~TC-06 + 9 additional)
+- Blockers: None
+- Next: /dev-story PC-005 Interaction Raycast
+## Session Extract — /dev-story 2026-06-12
+- Story: production/epics/player-controller/story-005-interaction-raycast.md — Interaction Raycast
+- Files changed: PlayerController.cs (interaction logic), GameEvents.cs (InteractionStarted/CompletedEvent), InteractionTests.cs
+- Tests written: 10 tests (TC-01~TC-05 + 5 additional)
+- Blockers: None
+- Next: /dev-story PC-006 PlayerController Unit Tests

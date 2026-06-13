@@ -24,7 +24,10 @@
       "Skill(code-review)",
       "Skill(story-done)",
       "Bash(git reset *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git commit -m 'feat: Sprint 1 — EventBus + SaveSystem foundation *)",
+      "Bash(git commit -m 'feat: Sprint 2 — PlayerController Core \\(6 stories\\) *)",
+      "Bash(git commit *)"
     ]
   }
 }

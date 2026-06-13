@@ -1,0 +1,16 @@
+{
+    "name": "LastMetro.Station",
+    "rootNamespace": "LastMetro.Station",
+    "references": [
+        "LastMetro.Foundation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

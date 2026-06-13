@@ -11,6 +11,7 @@ using UnityEngine;
 using LastMetro.Entities;
 using LastMetro.Entities.States;
 using LastMetro.Events;
+using LastMetro.Events.Entity;
 using LastMetro.Foundation;
 
 namespace LastMetro.Tests
