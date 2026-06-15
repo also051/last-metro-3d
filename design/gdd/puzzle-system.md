@@ -66,6 +66,14 @@ public class PasswordPuzzleConfig
 
 **玩法**：连接电线/旋转管道，完成一条从起点到终点的通路。点击节点旋转方向。
 
+**详细规则**：
+- 网格由 N×N 个节点组成，每个节点有 4 个连接方向（上/下/左/右）
+- 每个节点有预设的管道形状（直管、弯管、T 形管、十字管），初始旋转角度随机
+- 玩家点击节点一次，该节点顺时针旋转 90°
+- **完成判定**：从起点到终点存在一条连通路径（所有中间节点的管道方向正确连接）
+- **部分正确反馈**：已连通的路径段亮起绿光，未连通的保持灰色
+- 异常状态下：部分节点的管道形状改变（abnormalOverrides 覆盖），玩家需要重新旋转
+
 ```csharp
 [System.Serializable]
 public class CircuitPuzzleConfig
@@ -75,11 +83,37 @@ public class CircuitPuzzleConfig
     public CircuitNode[] nodes;             // 节点配置
     public CircuitNode[] abnormalOverrides; // 异常状态覆盖
 }
+
+[System.Serializable]
+public class CircuitNode
+{
+    public int x, y;                        // 网格坐标
+    public PipeShape shape;                 // 管道形状
+    public int initialRotation;             // 初始旋转角度（0/90/180/270）
+    public bool isStartNode;                // 是否为起点
+    public bool isEndNode;                  // 是否为终点
+}
+
+public enum PipeShape
+{
+    Straight,   // 直管 — 连接对向两端（如上下或左右）
+    Bend,       // 弯管 — 连接相邻两端（如上右）
+    Tee,        // T形管 — 连接三端
+    Cross       // 十字管 — 连接四端
+}
 ```
 
 #### 2.3 符号匹配（Symbol Matching）
 
 **玩法**：在环境中找到符号序列，在装置上按正确顺序排列。
+
+**详细规则**：
+- 符号面板显示 N 个空槽位（对应序列长度）和一个符号池（可选符号）
+- 玩家从符号池中选择符号，点击槽位放置
+- 已放置的符号可以点击移除（放回符号池）
+- **完成判定**：所有槽位填满且序列与 correctSequence 完全匹配
+- **部分正确反馈**：位置正确的符号显示绿色边框，位置错误但存在于序列中的符号显示黄色边框，不在序列中的符号显示红色边框
+- 异常状态下：correctSequence 变为 abnormalSequence，环境中的线索物件内容同步变化
 
 ```csharp
 [System.Serializable]
@@ -87,8 +121,8 @@ public class SymbolPuzzleConfig
 {
     public string puzzleId;
     public string[] correctSequence;        // 正确符号序列
-    public string[] symbolPool;             // 可用符号池
-    public string clueSourceId;             // 线索来源
+    public string[] symbolPool;             // 可用符号池（含干扰符号）
+    public string clueSourceId;             // 线索来源物件 ID
     public string[] abnormalSequence;       // 异常状态序列
 }
 ```
@@ -121,10 +155,21 @@ public enum PuzzleState
 ### 1. 暴力破解防护
 
 ```
-总暴力破解时间 = (10000 / maxAttempts) × (操作时间 + 锁定时间)
+总暴力破解时间 = (密码组合数 / maxAttempts) × (操作时间 + 锁定时间)
 ```
 
-5 次尝试 + 30 秒锁定 → 理论暴力破解需要 ~16 小时。
+| 符号 | 类型 | 范围 | 描述 |
+|------|------|------|------|
+| 密码组合数 | int | 1000–999999 | 可能的密码总数（4位数字=10000, 5位=100000, 6位=1000000） |
+| maxAttempts | int | 3–10 | 最大尝试次数后锁定 |
+| 操作时间 | float | 2–5 | 输入一次密码的时间（秒） |
+| 锁定时间 | float | 10–60 | 超过尝试次数后的锁定时间（秒） |
+
+**Worked Example**（4 位密码，5 次尝试，30 秒锁定）：
+- 密码组合数 = 10000, maxAttempts = 5, 操作时间 = 3s, 锁定时间 = 30s
+- 总暴力破解时间 = (10000 / 5) × (3 + 30) = 2000 × 33 = 66000 秒 ≈ 18.3 小时
+
+**异常状态下线索物件行为**：异常切换后，系统在 `clueRespawnDelay`（默认 5 秒）内生成异常状态的线索物件。新线索物件与原物件在同一位置（或附近），内容指向 abnormalPassword/abnormalSequence。玩家必须回去重新查看线索才能获得新答案。
 
 ### 2. 难度缩放
 

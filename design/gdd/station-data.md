@@ -184,7 +184,7 @@ public class RuleCondition
 {
     public RuleTriggerType triggerType;         // 触发类型
     public float triggerThreshold;              // 触发阈值
-    public string triggerContext;               // 触发上下文描述
+    public string triggerContext;               // 触发上下文描述（人类可读描述字符串，不用于代码解析，仅供设计师参考和调试日志）
 }
 
 [System.Serializable]
@@ -413,10 +413,10 @@ public class StationConnection
 
 public enum ConnectionType
 {
-    Subway,         // 地铁列车（正常连接）
-    Tunnel,         // 隧道步行（危险连接）
-    HiddenPassage,  // 隐藏通道（秘密连接）
-    EmergencyExit   // 紧急出口（逃生连接）
+    Subway,         // 地铁列车（正常连接）— MVP 使用
+    Tunnel,         // 隧道步行（危险连接）— MVP 使用
+    HiddenPassage,  // 隐藏通道（秘密连接）— Phase 3 程序化生成预留，MVP 仅使用 Subway 和 Tunnel
+    EmergencyExit   // 紧急出口（逃生连接）— Phase 3 程序化生成预留，MVP 仅使用 Subway 和 Tunnel
 }
 ```
 
@@ -546,11 +546,22 @@ public class StationDataManager : MonoBehaviour
         BuildLookup();
     }
 
+    /// <summary>
+    /// 构建站点查找表。启动时检查所有子 SO 引用完整性，缺失时记录警告并使用默认值。
+    /// </summary>
     private void BuildLookup()
     {
         _stationLookup = new Dictionary<string, StationData>();
         foreach (var station in allStations)
         {
+            // 引用完整性检查
+            if (station.ruleSet == null)
+                Debug.LogWarning($"Station {station.stationId}: ruleSet is null, using defaults");
+            if (station.anomalyConfig == null)
+                Debug.LogWarning($"Station {station.stationId}: anomalyConfig is null, using defaults");
+            if (station.layoutConfig == null)
+                Debug.LogWarning($"Station {station.stationId}: layoutConfig is null, using defaults");
+
             if (_stationLookup.ContainsKey(station.stationId))
             {
                 Debug.LogError($"Duplicate stationId: {station.stationId}");
@@ -945,7 +956,7 @@ SelectedIndex = Random.Range(0, variants.Length)
 | # | 问题 | 影响 | 建议 |
 |---|------|------|------|
 | 1 | **规则文本是否支持富文本（加粗、颜色）？** | 影响规则阅读 UI 的实现复杂度 | 建议 MVP 支持基础富文本（Unity 的 `<b>`, `<color>` 标签），让关键规则可以高亮。Phase 3 考虑更复杂的排版 |
-| 2 | **物品生成是否应该与难度联动？** | 高难度站点物品更少？更多？ | 建议难度影响物品生成概率（难度越高概率越低），但不改变物品池内容。由 DifficultyManager 在运行时修改概率 |
+| 2 | **物品生成是否应该与难度联动？** | 高难度站点物品更少？更多？ | **已决定**：MVP 阶段 DifficultyManager 不影响物品生成概率，物品生成完全由 StationLayoutConfig 中的 `spawnProbability` 控制。Phase 3 引入难度修正系数（如 `finalProbability = spawnProbability × difficultyModifier`） |
 | 3 | **站点数据是否应该支持 Addressables 异步加载？** | 影响加载性能和内存管理 | 建议 MVP 使用 Inspector 直接引用（同步加载）。Phase 3 如果站点数量超过 10 个，再迁移到 Addressables |
 | 4 | **规则碎片是否应该有固定位置还是随机位置？** | 影响复玩性和探索设计 | 建议碎片位置在 LayoutConfig 中固定，但碎片内容与规则变体绑定（不同变体的碎片放在同一位置但内容不同） |
 | 5 | **NPC 在异常状态下的行为差异应该有多大？** | 影响 NPC 系统的复杂度 | 建议 MVP 的 NPC 仅有对话差异（normalDialogueId vs abnormalDialogueId），不做行为变化。Phase 3 可以增加 NPC 动画和路径变化 |

@@ -10,6 +10,8 @@
 
 **环境音效叙事系统**通过声音讲述站点的故事——广播播报、环境低语、录音设备、地铁噪音。玩家听到的每一个声音都可能是线索：广播在报站还是在倒放？走廊尽头的低语是风声还是人声？录音设备里的前任乘客留下了什么信息？
 
+**玩家幻想**：你在昏暗的地铁站中行走，广播里传来模糊的声音——你不确定是在报站还是在低语。走廊尽头传来脚步声，但你身边没有队友。这些声音是真实的还是你的幻觉？环境音效是你判断这个世界是否正常的线索之一。
+
 **玩家感知**：你走进一个空旷的站台，广播突然响起——"下一站：回声巷"。但你已经在回声巷了。广播为什么报本站的站名？你停下脚步，仔细听——广播声里混着微弱的低语，像是有人在说"不要回头"。你不确定这是游戏设计还是你的幻觉。这就是环境音效叙事的核心体验：**声音本身就是线索**。
 
 ## 玩家体验
@@ -51,10 +53,10 @@ public class BroadcastConfig
 
 public enum BroadcastTrigger
 {
-    OnStationEnter,     // 进入站点时
-    OnAnomalySwitch,    // 异常切换时
-    OnTimer,            // 定时触发
-    OnPlayerProximity   // 玩家靠近时
+    OnStationEnter,     // 进入站点时 — StationIntro 阶段完成后触发，播放配置的 triggerDelay 后开始广播
+    OnAnomalySwitch,    // 异常切换时 — AnomalyEvents.SwitchComplete 事件触发，立即切换到异常广播版本
+    OnTimer,            // 定时触发 — 以配置的 interval 秒为周期循环触发，仅在 Exploring 阶段生效
+    OnPlayerProximity   // 玩家靠近时 — 任意玩家进入 proximityRange 米范围内触发，有 3 秒去抖防止重复
 }
 ```
 
@@ -133,6 +135,8 @@ public class AudioLogConfig
 ## 公式
 
 ### 1. 低语触发间隔
+
+**触发条件**：低语仅在 Sanity < 50 时触发。当 Sanity ≥ 50 时，WhisperInterval 不执行，不生成低语。
 
 ```
 WhisperInterval = Lerp(60, 20, 1 - Sanity / 50) × Random(0.8, 1.2)

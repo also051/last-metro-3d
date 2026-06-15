@@ -89,6 +89,13 @@ public class SanitySystem : MonoBehaviour
 | 完成谜题 | +10 | 成功解决谜题的成就感 |
 | 找到规则碎片 | +5 | 收集信息的安全感 |
 
+**安全区域定义**：列车车厢内始终视为安全区域——玩家进入车厢后理智下降暂停，恢复效果（+2/秒）立即生效。安全区域与危险区域重叠时安全区域优先（边界情况 #11）。
+
+**Transition 冻结机制**（依赖单局流程 #23）：
+- 玩家进入站点切换 Transition 时，理智系统订阅 `RunEvents.TransitionStarted` 事件，调用 `FreezeSanityDrain()` 暂停所有理智下降
+- Transition 结束、新站点加载完成后，订阅 `RunEvents.StationEntered` 事件，调用 `ResumeSanityDrain()` 恢复理智下降
+- 冻结期间恢复效果（镇定剂、安全区域、队友附近等）不受影响，仍正常生效
+
 ### 4. 崩溃状态
 
 当理智降至 0-10 时进入崩溃状态：
@@ -166,6 +173,18 @@ Host 客户端
 | SanityMultiplier | 理智越低变化越大的倍率 | 0.8-1.5 |
 | ProximityBonus | 距离实体/危险源的修正 | 0.5-2.0 |
 
+**ProximityBonus 适用范围**：仅适用于与距离相关的触发条件，不适用于固定值触发。
+
+| 触发条件 | ProximityBonus 是否适用 | 默认值 | 说明 |
+|----------|------------------------|--------|------|
+| 看到实体 | ✅ 适用 | 1.0 | 距离越近 ProximityBonus 越高（0.5=远, 2.0=贴脸） |
+| 违反真规则 | ❌ 不适用（固定值） | — | 使用固定惩罚值，不受距离影响 |
+| 异常环境持续暴露 | ❌ 不适用（固定值） | — | 已有独立的距离/时间机制 |
+| 队友崩溃 | ❌ 不适用（固定值） | — | 目睹事件，固定惩罚 |
+| 队友死亡 | ❌ 不适用（固定值） | — | 全局事件，固定惩罚 |
+| 幻觉实体靠近 | ✅ 适用 | 1.0 | 距离越近惩罚越重 |
+| 黑暗中独处 | ❌ 不适用（固定值） | — | 已有独立的 10m 距离检测 |
+
 ### 2. 理智倍率（低理智加速下降）
 
 ```
@@ -175,6 +194,8 @@ SanityMultiplier = 1.0 + (1.0 - CurrentSanity / 100) × 0.5
 - 理智 100 时倍率 1.0
 - 理智 50 时倍率 1.25
 - 理智 10 时倍率 1.45
+
+**设计决策：SanityMultiplier 仅影响理智下降，不影响恢复。** 恢复量（镇定剂 +30、安全区 +2/秒等）为固定值，不受 SanityMultiplier 影响。理由：低理智时下降加速制造"越害怕越跑不掉"的恶性循环，但恢复应该给予玩家明确的"脱离危险"感，不应被倍率削弱。
 
 ### 3. 幻觉生成间隔
 
@@ -221,6 +242,8 @@ RescueTime = 30f × (1.0 - RescueBonus)
 |------|---------|------|
 | 玩家状态 #12 | 状态效果接口（崩溃时设置 Disabled 状态） | `PlayerState.SetState(PlayerState.Disabled)` |
 | 异常切换 #2 | 异常状态查询（异常环境持续暴露） | `IAnomalySwitching.GetCurrentState()` |
+| 单局流程 #23 | Transition 冻结机制——订阅 `RunEvents.TransitionStarted` 和 `RunEvents.StationEntered` 控制理智下降冻结/恢复 | `RunEvents.TransitionStarted`, `RunEvents.StationEntered` |
+| 实体系统 #4 | 实体接近查询——附近实体加速理智衰减 | `IEntitySystem.GetEntitiesInRange()`, `IEntitySystem.IsEntityNearPlayer()` |
 
 ### 下游依赖
 
@@ -246,6 +269,41 @@ public interface ISanitySystem
     void StartRescue(PlayerController rescuer);
     void CancelRescue();
     float GetSanityNormalized();  // 0-1
+
+    /// <summary>
+    /// 获取队伍中最低理智值（恐怖导演用于调整恐怖强度）。
+    /// </summary>
+    float GetLowestSanityInTeam();
+
+    /// <summary>
+    /// 冻结理智下降（单局流程 Transition 期间调用）。
+    /// 订阅 RunEvents.TransitionStarted 触发，冻结期间所有理智下降暂停，恢复效果不受影响。
+    /// </summary>
+    void FreezeSanityDrain();
+
+    /// <summary>
+    /// 恢复理智下降（单局流程 StationEntered 事件后调用）。
+    /// 订阅 RunEvents.StationEntered 触发。
+    /// </summary>
+    void ResumeSanityDrain();
+}
+
+/// <summary>
+/// 理智变化原因枚举——用于日志、统计、UI 反馈及平衡性调优。
+/// </summary>
+public enum SanityChangeReason
+{
+    EntityEncounter,       // 看到实体（注视者被注视）
+    RuleViolation,         // 违反真规则（Warning/Danger/Critical 统一归类）
+    AnomalyExposure,       // 异常站点持续暴露
+    TeammateCollapse,      // 目睹队友进入崩溃状态
+    TeammateDeath,         // 队友死亡
+    Hallucination,         // 幻觉实体靠近
+    Darkness,              // 黑暗中独处
+    Sedative,              // 使用镇定剂
+    SafeZone,              // 安全区域休息恢复
+    PuzzleComplete,        // 完成谜题
+    FragmentFound          // 找到规则碎片
 }
 
 public enum SanityTier
@@ -255,6 +313,22 @@ public enum SanityTier
     Panic,      // 50-30
     Edge,       // 30-10
     Collapsed   // 10-0
+}
+
+/// <summary>
+/// 理智系统事件常量定义。
+/// 恐怖导演、后处理、音频、HUD、语音等系统通过这些事件响应理智变化。
+/// </summary>
+public static class SanityEvents
+{
+    /// <summary>理智值变化事件（任何增减）。Payload: (PlayerController player, float oldSanity, float newSanity)</summary>
+    public const string Changed = "Sanity.Changed";
+
+    /// <summary>理智区间切换事件（跨区间阈值时触发，含滞后逻辑）。Payload: (PlayerController player, SanityTier oldTier, SanityTier newTier)</summary>
+    public const string TierChanged = "Sanity.TierChanged";
+
+    /// <summary>崩溃触发事件（理智降至崩溃阈值以下）。Payload: (PlayerController player)</summary>
+    public const string Collapsed = "Sanity.Collapsed";
 }
 ```
 
@@ -266,7 +340,7 @@ public enum SanityTier
 | `anomalyExposureRate` | float | 1-10 | 3 | 异常环境每分钟理智下降。控制在异常站点的时间压力 |
 | `collapseThreshold` | float | 0-20 | 10 | 崩溃触发阈值。太低→很少崩溃；太高→频繁崩溃 |
 | `collapseRescueTime` | float | 15-60 | 30 | 崩溃救援时间。太短→无压力；太长→等太久 |
-| `hallucinationMinInterval` | float | 10-30 | 20 | 幻觉最小间隔。太短→太多幻觉（烦人）；太长→幻觉罕见 |
+| `hallucinationMinInterval` | float | 10-30 | 20 | 幻觉基础间隔（实际间隔 = Random.Range(20, 40) × 理智修正，参见公式章节）。太短→太多幻觉（烦人）；太长→幻觉罕见 |
 | `hallucinationDuration` | float | 3-10 | 5 | 幻觉持续时间 |
 | `safeZoneRecoveryRate` | float | 1-5 | 2 | 安全区域每秒恢复量 |
 | `sedativeRecovery` | float | 20-50 | 30 | 镇定剂恢复量 |

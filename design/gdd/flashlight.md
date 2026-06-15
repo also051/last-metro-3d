@@ -133,8 +133,8 @@ BatteryDrain = BaseDrainRate × StateMultiplier × DifficultyMultiplier × Delta
 **输出范围**：[0, 100]，clamp 到 0。电量降为 0 时手电筒自动关闭。
 
 **工作示例**：
-- 满电开启，Normal 难度，1 帧（16ms）：BatteryDrain = 0.5 × 1.0 × 1.0 × 0.016 = 0.008%
-- 满电开启，Normal 难度，60 秒后：电量 = 100 - (0.5 × 60) = 70%
+- 满电开启，Medium 难度，1 帧（16ms）：BatteryDrain = 0.5 × 1.0 × 1.0 × 0.016 = 0.008%
+- 满电开启，Medium 难度，60 秒后：电量 = 100 - (0.5 × 60) = 70%
 - 满电开启，Hard 难度，60 秒后：电量 = 100 - (0.5 × 1.2 × 60) = 64%
 - 关闭状态：BatteryDrain = 0（不耗电）
 
@@ -275,7 +275,7 @@ NewBattery = max(0, CurrentBattery - BatteryDrain)
 
 **输出范围**：[0, 100]，clamp 到 0。
 
-**工作示例**（Normal 难度，手电筒开启，连续使用）：
+**工作示例**（Medium 难度，手电筒开启，连续使用）：
 - t=0s: 电量 100%
 - t=60s: 电量 = 100 - (0.5 × 1.0 × 1.0 × 60) = 70%
 - t=120s: 电量 = 100 - (0.5 × 60 × 2) = 40%
@@ -344,18 +344,12 @@ NewBattery = min(100, CurrentBattery + ChargeAmount)
 ### 5. 难度修正
 
 ```
-EffectiveDrainRate = BaseDrainRate × DifficultyMultiplier[difficulty]
+EffectiveDrainRate = BaseDrainRate × DifficultyConfig.BatteryDrainMultiplier
 ```
 
-| 难度 | DifficultyMultiplier | 满电持续时间 | 说明 |
-|------|---------------------|------------|------|
-| Tutorial | 0.6 | ~333s (5.5min) | 教学关最宽松 |
-| Easy | 0.8 | ~250s (4.2min) | 较宽松 |
-| Normal | 1.0 | ~200s (3.3min) | 基准值 |
-| Hard | 1.2 | ~167s (2.8min) | 较紧张 |
-| Boss | 1.4 | ~143s (2.4min) | 最紧张 |
+难度修正系数来自 `DifficultyManager` 的全局配置 `DifficultyConfig.BatteryDrainMultiplier`，手电筒系统不维护独立的难度倍率表。各难度对应的倍率值和满电持续时间由 `DifficultyManager` 统一定义和管理（参见难度系统设计文档）。
 
-**设计说明**：难度越高，电池消耗越快，迫使玩家更谨慎地管理光源。Boss 关的紧张感来自于"你必须在 2 分半内找到出路，否则你将陷入完全黑暗"。
+**设计说明**：难度越高，电池消耗越快，迫使玩家更谨慎地管理光源。与 `DifficultyManager` 共享倍率确保手电筒难度曲线与其他系统（实体刷新率、理智下降速率等）保持一致。
 
 ## 边界情况
 
@@ -454,11 +448,28 @@ public interface IBatteryConsumer
 
 手电筒系统实现 `IBatteryConsumer`，资源系统的 `BatteryEffect.Apply()` 通过 `PlayerController.GetComponent<IFlashlightSystem>().AddBattery(40)` 调用充电。
 
+**与后处理系统 #31 的接口**：
+
+```csharp
+// 手电筒系统在初始化时向后处理系统注册效果源
+// 调用签名：RegisterSource(sourceId, priority, transitionDuration)
+IPostProcessingManager.RegisterSource("flashlight", 5, 0.2f);
+
+// 手电筒开启/关闭时更新通道强度
+// 开启：Vignette=0.0, PostExposure=0.0
+// 关闭：Vignette=0.6, PostExposure=-1.5
+postProcessingManager.SetChannelIntensities("flashlight", new Dictionary<string, float>
+{
+    { "Vignette", isOn ? 0f : 0.6f },
+    { "PostExposure", isOn ? 0f : -1.5f }
+});
+```
+
 ## 调节旋钮
 
 | 旋钮 | 类型 | 默认值 | 范围 | 影响 |
 |------|------|--------|------|------|
-| `baseDrainRate` | float | 0.5%/s | 0.2–1.0 | 基础耗电率。太高→电池不稀缺；太低→电池无用。0.2 对应 ~8 分钟，1.0 对应 ~1.7 分钟 |
+| `baseDrainRate` | float | 0.5%/s | 0.2–1.0 | 基础耗电率。太高→电池不稀缺；太低→电池无用。0.2 对应 ~8 分钟，1.0 对应 ~1.7 分钟。**MVP 默认 0，Phase 3 恢复 0.5** |
 | `batteryChargeAmount` | float | 40% | 20–60 | 每节电池充电量。太高→电池不稀缺；太低→电池无用。与资源系统 #7 同步 |
 | `spotAngle` | float | 55° | 30–80 | 光锥角度。太窄→视野太小，挫败；太宽→不像手电筒，减少黑暗面积 |
 | `spotRange` | float | 20m | 10–30 | 光照范围。太短→看不远；太长→光照穿透力太强 |
@@ -472,7 +483,7 @@ public interface IBatteryConsumer
 | `forceOffDuration` | float | 0.5s | 0.3–1.0 | 强制关闭过渡时长。伴随闪烁，制造绝望感 |
 | `vignetteOnClose` | float | 0.6 | 0.3–0.9 | 关灯时暗角强度。太高→关闭手电筒时几乎什么都看不见 |
 | `postExposureOnClose` | float | -1.5 | -3.0–0.0 | 关灯时曝光降低值。太低→画面全黑 |
-| `difficultyMultiplier` | curve | — | 0.6–1.4 | 难度修正曲线。5 站的耗电倍率（Tutorial 0.6 → Boss 1.4） |
+| `difficultyMultiplier` | curve | — | 0.6–1.4 | 难度修正曲线。5 站的耗电倍率（Tutorial 0.6 → Boss 1.4）。手电筒的难度修正来自 DifficultyManager 的 BatteryDrainMultiplier，不维护独立难度表 |
 | `mvpInfiniteBattery` | bool | true | — | MVP 模式：电量无限，不显示电量条 |
 
 ## 视觉/音频

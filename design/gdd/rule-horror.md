@@ -231,13 +231,32 @@ RuleSystem.CheckViolation(playerId, action)
 **违反判定条件匹配**：
 
 ```csharp
-// 规则条件匹配逻辑（伪代码）
+// 玩家动作数据结构
+public struct PlayerAction
+{
+    public ActionType type;             // 动作类型
+    public string targetId;             // 目标对象 ID（区域、物件等）
+    public Vector3 position;            // 动作发生位置
+    public float timestamp;             // 动作时间戳
+}
+
+public enum ActionType
+{
+    EnterZone,      // 进入某个区域（如卫生间、站台）
+    LeaveZone,      // 离开某个区域
+    LookAt,         // 注视某个目标（持续 > 1 秒）
+    UseItem,        // 使用物品
+    WaitFor,        // 在某处停留超过阈值时间
+    MoveDuring      // 在特定条件下移动（如广播响起时移动）
+}
+
+// 规则条件匹配逻辑
 public bool DoesActionViolateRule(PlayerAction action, RuleEntry rule, AnomalyState state)
 {
     // 1. 确定当前状态下的规则含义
     var effectiveRule = GetEffectiveRule(rule, state);
 
-    // 2. 检查触发条件
+    // 2. 检查触发条件 — 动作类型必须匹配规则的 triggerType
     if (!IsConditionMet(effectiveRule.condition, action))
         return false;
 
@@ -245,6 +264,46 @@ public bool DoesActionViolateRule(PlayerAction action, RuleEntry rule, AnomalySt
     if (!IsInScope(effectiveRule, action))
         return false;
 
+    return true;
+}
+
+// 触发条件匹配 — 根据 triggerType 判断动作是否触发规则
+private bool IsConditionMet(RuleCondition condition, PlayerAction action)
+{
+    switch (condition.triggerType)
+    {
+        case TriggerType.Proximity:
+            // 动作类型为 EnterZone/LeaveZone，且目标在触发距离内
+            return (action.type == ActionType.EnterZone || action.type == ActionType.LeaveZone)
+                && Distance(action.position, condition.triggerTarget) <= condition.triggerThreshold;
+
+        case TriggerType.TimeBased:
+            // 动作类型为 WaitFor，且停留时间超过阈值
+            return action.type == ActionType.WaitFor
+                && action.timestamp >= condition.triggerThreshold;
+
+        case TriggerType.StateBased:
+            // 当前状态值（如理智）满足阈值条件
+            return GetPlayerStateValue(action.targetId, condition.stateKey) <= condition.triggerThreshold;
+
+        case TriggerType.Environmental:
+            // 关联的异常类型当前激活
+            return IsAnomalyActive(condition.linkedAnomaly);
+
+        default:
+            return false;
+    }
+}
+
+// 适用范围检查 — 动作目标是否在规则的管辖范围内
+private bool IsInScope(RuleEntry rule, PlayerAction action)
+{
+    // 如果规则指定了适用区域，动作必须发生在该区域内
+    if (rule.applicableZones != null && rule.applicableZones.Length > 0)
+    {
+        return rule.applicableZones.Contains(action.targetId);
+    }
+    // 无区域限制 = 全站适用
     return true;
 }
 
@@ -323,10 +382,12 @@ effectiveSeverity = min(rule.effect.severity + violationCount - 1, Fatal)
 **输出范围**：Warning 到 Fatal 的枚举值，向上 clamp。
 
 **Worked Example**：
-- 规则"不要看镜子"，基础严重度 = Warning
-- 第1次违反：severity = Warning + 0 = Warning → 理智 -5
-- 第2次违反：severity = Warning + 1 = Danger → 理智 -15 + 幻觉
-- 第3次违反：severity = Warning + 2 = Critical → 理智 -30 + 实体出现
+- 规则"不要看镜子"，S_base = Warning (0)
+- 第1次违反（V=1）：S_effect = min(0 + 1 - 1, 3) = min(0, 3) = 0 → Warning → 理智 -5
+- 第2次违反（V=2）：S_effect = min(0 + 2 - 1, 3) = min(1, 3) = 1 → Danger → 理智 -15 + 幻觉
+- 第3次违反（V=3）：S_effect = min(0 + 3 - 1, 3) = min(2, 3) = 2 → Critical → 理智 -30 + 实体出现
+
+**公式说明**：V 从 1 开始计数，V-1 保证第 1 次违反不加罚（使用基础严重度）。渐进惩罚从第 2 次违反开始生效。
 
 ### 8. 多人规则同步
 
@@ -720,7 +781,7 @@ public static class RuleEvents
 | 4 | **违反惩罚延迟期间是否给玩家视觉/音频预警？** | 影响"意识到错误"的体验 | 建议延迟期间播放低沉的心跳声和屏幕边缘暗化，让玩家知道自己犯了错但还不知道后果 |
 | 5 | **是否需要"规则笔记"自动记录功能？** | 影响玩家记忆负担 | 建议 MVP 提供自动笔记（已发现的规则自动记录），降低记忆负担但不降低判断难度 |
 | 6 | **规则违反是否应该影响其他玩家？** | 影响团队协作设计 | 建议 Warning/Danger 只影响违反者，Critical/Fatal 影响全队（如实体出现、出口关闭）。制造"你的错误伤害了所有人"的压力 |
-| 7 | **假规则是否应该有"遵守惩罚"？** | 影响假规则的设计空间 | 建议支持可选的"遵守假规则惩罚"——如假规则说"不要进卫生间"，但钥匙卡在里面。遵守假规则 = 浪费时间 + 错过资源，这是隐性惩罚 |
+| 7 | **假规则是否应该有"遵守惩罚"？** | 影响假规则的设计空间 | 建议支持可选的"遵守假规则惩罚"——如假规则说"不要进卫生间"，但钥匙卡在里面。遵守假规则 = 浪费时间 + 错过资源，这是隐性惩罚。假规则的"遵守惩罚"为隐性设计：遵守假规则不会触发直接惩罚，但会浪费时间、错过资源、或让玩家做出不必要的规避行为。设计师可通过 consequenceEvent 配置可选的遵守惩罚 |
 | 8 | **规则系统是否需要"教学关"特殊处理？** | 影响新手体验 | 建议 Tutorial 难度的站点只有真规则（无假规则、无矛盾），且违反惩罚降低 50%。让玩家学习"规则怪谈"的机制 |
 
 ---

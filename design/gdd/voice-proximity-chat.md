@@ -146,8 +146,10 @@ O_factor = max(O_min, 1.0 - N_walls × O_per_wall)
 
 **实现方式**：
 
+使用 LayerMask（obstructionMask）检测障碍物，与注视者视线检测一致，替代 CompareTag 方案。
+
 ```csharp
-// 使用 Physics.RaycastNonAlloc 检测墙壁
+// 使用 Physics.RaycastNonAlloc + LayerMask 检测墙壁
 private float CalculateObstructionFactor(Vector3 sourcePos, Vector3 listenerPos)
 {
     Vector3 direction = listenerPos - sourcePos;
@@ -155,14 +157,11 @@ private float CalculateObstructionFactor(Vector3 sourcePos, Vector3 listenerPos)
 
     int wallCount = 0;
     RaycastHit[] hits = new RaycastHit[10];
-    int hitCount = Physics.RaycastNonAlloc(sourcePos, direction.normalized, hits, distance, wallLayerMask);
+    int hitCount = Physics.RaycastNonAlloc(sourcePos, direction.normalized, hits, distance, obstructionMask);
 
     for (int i = 0; i < hitCount; i++)
     {
-        if (hits[i].transform.CompareTag("Wall") || hits[i].transform.CompareTag("Obstacle"))
-        {
-            wallCount++;
-        }
+        wallCount++;
     }
 
     return Mathf.Max(O_min, 1.0f - wallCount * O_per_wall);
@@ -600,7 +599,7 @@ effective_noise = max(noise_level, voice_activity × voice_noise_factor)
 | 9 | **全局语音滥用** | 大厅阶段使用全局语音干扰他人 | 提供单人静音功能；Host 可踢出恶意玩家 |
 | 10 | **语音设置重置** | 更换麦克风设备 | 监听设备变更事件，自动切换到新设备；提示玩家确认 |
 | 11 | **极端距离** | 声源距离 > 100m | 距离 > d_far 时直接跳过音频处理，节省性能 |
-| 12 | **实体对语音的反应** | 玩家说话是否吸引实体 | 有效噪音 > 0.5 时，实体在 15m 范围内可感知；冲刺 + 说话噪音最高 |
+| 12 | **实体对语音的反应** | 玩家说话是否吸引实体 | 追猎者在噪音 > 0.7 时可在 15m 范围内感知（与实体系统 #4 追猎者阈值 NoiseLevel > 0.7 一致）；冲刺 + 说话噪音最高 |
 
 **防御性编码要点**：
 
@@ -628,6 +627,7 @@ effective_noise = max(noise_level, voice_activity × voice_noise_factor)
 | 理智系统 #6 | 语音畸变效果的触发条件 | `EventBus.Subscribe(SanityEvents.SanityChanged)` |
 | 恐怖导演 #21 | 语音活动作为恐怖节奏的输入 | 语音沉默/恐慌状态作为导演决策依据 |
 | 队友状态面板 #27 | 语音连接状态显示 | `VoiceEvents.VoiceConnectionLost` |
+| 资源系统 #7 | 对讲机远程通讯覆盖模式 | `IVoiceProximityChat.SetOverrideMode(VoiceOverrideMode, float)` |
 | 菜单系统 #28 | 语音设置界面 | 麦克风选择、音量调节、噪音抑制开关 |
 
 ### 接口契约
@@ -635,9 +635,12 @@ effective_noise = max(noise_level, voice_activity × voice_noise_factor)
 ```csharp
 public interface IVoiceProximityChat
 {
-    // 语音模式
+    // 语音模式（游戏状态切换用）
     VoiceMode CurrentMode { get; }
     void SetVoiceMode(VoiceMode mode);
+
+    // 覆盖模式（对讲机等临时覆盖，用于资源系统 #7）
+    void SetOverrideMode(VoiceOverrideMode mode, float duration);
 
     // 玩家控制
     void MuteLocalPlayer(bool mute);
@@ -659,6 +662,14 @@ public enum VoiceMode
     Global,     // 大厅全局语音
     Proximity,  // 接近聊天
     Muted       // 静音
+}
+
+// 覆盖模式枚举（用于对讲机等临时语音覆盖场景）
+public enum VoiceOverrideMode
+{
+    None,           // 无覆盖，使用正常 VoiceMode
+    WalkieTalkie,   // 对讲机模式，跳过距离衰减
+    Emergency       // 紧急模式，全局语音（预留）
 }
 ```
 
@@ -725,25 +736,16 @@ public enum VoiceMode
 
 ## 验收标准
 
-**GIVEN** 4 名玩家在大厅中 **WHEN** 任何人说话 **THEN** 所有玩家清晰听到，无距离衰减
-
-**GIVEN** 两名玩家相距 5m **WHEN** 其中一人说话 **THEN** 另一人听到音量约为 70%（无墙壁）
-
-**GIVEN** 两名玩家相距 15m，中间有 1 面墙 **WHEN** 其中一人说话 **THEN** 另一人听到音量约为 30%，声音略微沉闷
-
-**GIVEN** 两名玩家相距 30m **WHEN** 其中一人说话 **THEN** 另一人完全听不到
-
-**GIVEN** 玩家理智值为 30 **WHEN** 该玩家说话 **THEN** 其他听到的玩家感知到声音有轻微失真和电流感
-
-**GIVEN** 玩家蹲伏静止 **WHEN** 不说话 **THEN** 噪音等级为 0.0，实体无法通过声音感知
-
-**GIVEN** 玩家冲刺 **WHEN** 同时说话 **THEN** 有效噪音等级为 1.0，实体在 15m 内可感知
-
-**GIVEN** 语音连接中断 **WHEN** 检查 HUD **THEN** 显示"语音连接中断"提示
-
-**GIVEN** 语音连接中断后恢复 **WHEN** 检查 HUD **THEN** 提示消失，语音自动恢复
-
-**GIVEN** 玩家在隧道区域 **WHEN** 说话 **THEN** 听者感知到明显的回声效果（延迟 ~300ms）
+| AC-1 | **GIVEN** 4 名玩家在大厅中 **WHEN** 任何人说话 **THEN** 所有玩家清晰听到，无距离衰减 |
+| AC-2 | **GIVEN** 两名玩家相距 5m **WHEN** 其中一人说话 **THEN** 另一人听到音量约为 70%（无墙壁） |
+| AC-3 | **GIVEN** 两名玩家相距 15m，中间有 1 面墙 **WHEN** 其中一人说话 **THEN** 另一人听到音量约为 30%，声音略微沉闷 |
+| AC-4 | **GIVEN** 两名玩家相距 30m **WHEN** 其中一人说话 **THEN** 另一人完全听不到 |
+| AC-5 | **GIVEN** 玩家理智值为 30 **WHEN** 该玩家说话 **THEN** 其他听到的玩家感知到声音有轻微失真和电流感 |
+| AC-6 | **GIVEN** 玩家蹲伏静止 **WHEN** 不说话 **THEN** 噪音等级为 0.0，实体无法通过声音感知 |
+| AC-7 | **GIVEN** 玩家冲刺 **WHEN** 同时说话 **THEN** 有效噪音等级为 1.0，实体在 15m 内可感知 |
+| AC-8 | **GIVEN** 语音连接中断 **WHEN** 检查 HUD **THEN** 显示"语音连接中断"提示 |
+| AC-9 | **GIVEN** 语音连接中断后恢复 **WHEN** 检查 HUD **THEN** 提示消失，语音自动恢复 |
+| AC-10 | **GIVEN** 玩家在隧道区域 **WHEN** 说话 **THEN** 听者感知到明显的回声效果（延迟 ~300ms） |
 
 ## 开放问题
 

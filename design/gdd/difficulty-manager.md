@@ -70,6 +70,10 @@ public class DifficultyConfig : ScriptableObject
 
     [Header("理智配置")]
     public float SanityDrainMultiplier;     // 理智消耗倍率
+
+    [Header("玩家状态配置")]
+    public float DamageMultiplier;          // 伤害倍率（1.0 = 基准，范围 0.5-1.5）
+    public float DownedTimeMultiplier;      // 倒地时间倍率（1.0 = 基准，范围 0.5-2.0）
 }
 
 public enum DifficultyTier { Tutorial, Easy, Medium, Hard, Boss }
@@ -104,6 +108,8 @@ public class EntitySpawnConfig
 | AnomalySeverity | 0.2 | 0.4 | 0.6 | 0.8 | 1.0 |
 | CountdownMultiplier | 0.0 | 1.2 | 1.0 | 0.8 | 0.7 |
 | SanityDrainMultiplier | 0.5 | 0.7 | 1.0 | 1.3 | 1.5 |
+| DamageMultiplier | 0.7 | 0.85 | 1.0 | 1.15 | 1.3 |
+| DownedTimeMultiplier | 1.5 | 1.2 | 1.0 | 0.8 | 0.6 |
 
 ### 3.3 DifficultyManager 核心逻辑
 
@@ -302,7 +308,7 @@ ddaModifier = clamp(ddaModifier_new, -ddaMaxAdjustment, +ddaMaxAdjustment)
 
 | 符号 | 类型 | 范围 | 描述 |
 |------|------|------|------|
-| rawModifier | float | -0.15 to +0.15 | 本站计算出的原始修正值 |
+| rawModifier | float | -0.075 to +0.075 | 本站计算出的原始修正值（单次最大 ±7.5%） |
 | ddaModifier_prev | float | -0.15 to +0.15 | 上一站的 DDA 修正值 |
 | ddaModifier_new | float | unbounded | 平滑后的新修正值（未裁剪） |
 | ddaModifier | float | -0.15 to +0.15 | 最终 DDA 修正值 |
@@ -316,7 +322,7 @@ ddaModifier = clamp(ddaModifier_new, -ddaMaxAdjustment, +ddaMaxAdjustment)
 - performanceScore = 0.0（表现极差）→ rawModifier = +0.075（难度上调 7.5%）
 - 经过平滑和裁剪，最终范围为 [-0.15, +0.15]
 
-**输出范围**：-0.15 到 +0.15。正值表示难度上调（玩家表现差），负值表示难度下调（玩家表现好）。
+**输出范围**：rawModifier 范围 [-0.075, +0.075]（单次），ddaModifier 范围 [-0.15, +0.15]（累积后，经平滑处理）。正值表示难度上调（玩家表现差），负值表示难度下调（玩家表现好）。
 
 **工作示例**（上站 ddaModifier_prev = 0.0，performanceScore = 0.66）：
 - rawModifier = 0.15 × (0.5 - 0.66) = 0.15 × (-0.16) = -0.024
@@ -349,6 +355,8 @@ param_final = param_base × (1 + ddaModifier × paramDirection)
 | BatteryDrainMultiplier | +1 | 难度高 → 电池消耗更快 |
 
 **整数参数处理**（如 MaxEntityCount）：
+
+> 整数参数（如 MaxEntityCount）在当前 DDA 幅度下几乎不受影响。建议使用浮点中间值计算后取整，或增大整数参数的 DDA 系数。
 
 ```
 entityCount_final = param_base + round(ddaModifier × 2)
@@ -394,6 +402,7 @@ entityCount_final = param_base + round(ddaModifier × 2)
 | 资源系统 (7) | 软依赖 | 查询 `DifficultyManager.GetCurrentConfig().ResourceSpawnMultiplier` 调整资源生成 |
 | 恐怖导演 (21) | 软依赖 | 查询当前难度等级调整恐怖节奏强度 |
 | 玩家HUD (26) | 软依赖 | 查询 `DifficultyManager.GetCurrentConfig().Tier` 显示当前难度指示 |
+| 玩家状态 (12) | 软依赖 | 查询 `DifficultyManager.GetCurrentConfig().DamageMultiplier` 和 `.DownedTimeMultiplier` 调整伤害和倒地时间 |
 
 ### 事件接口汇总
 

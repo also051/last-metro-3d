@@ -244,6 +244,8 @@ public class RuleDisplayData
 
 **设计决策：阅读即发现**：
 
+> 规则发现机制与规则怪谈系统一致——UI 打开时标记所有规则为已发现。
+
 当UI打开时，所有规则立即被标记为"已发现"，无论玩家是否真的逐条阅读。理由：
 1. 玩家无法证明自己"读了但没记住"——系统无法判断
 2. "已发现"的含义是"有机会阅读"，而非"完全理解"
@@ -306,16 +308,15 @@ else
 **唯一计算：UI动画时间**：
 
 ```
-T_fade = T_base / Time.timeScale
+T_fade = T_base    // 实际动画时长，使用 unscaledDeltaTime 驱动
 ```
 
 | 符号 | 类型 | 范围 | 描述 |
 |------|------|------|------|
 | T_base | float | 0.2–0.5 | 基础淡入/淡出时长（秒） |
-| Time.timeScale | float | 0–1 | 时间缩放（暂停时为0） |
-| T_fade | float | 0.2–∞ | 实际动画时长（使用unscaledDeltaTime） |
+| T_fade | float | 0.2–0.5 | 实际动画时长（= T_base，不受 timeScale 影响） |
 
-**说明**：由于游戏暂停时 `Time.timeScale = 0`，UI动画必须使用 `unscaledDeltaTime` 驱动。`T_fade` 的计算仅用于内部逻辑，实际动画时长等于 `T_base`（因为unscaledDeltaTime不受timeScale影响）。
+**说明**：UI 动画使用 `unscaledDeltaTime` 驱动，不受 `Time.timeScale` 影响。即使游戏暂停（timeScale=0），动画仍然以 T_base 的时长正常播放。设计意图：淡入/淡出时长固定为 T_base，不因游戏暂停而变化。
 
 **输出范围**：动画时长固定为 `T_base`，不受游戏暂停影响。
 
@@ -349,7 +350,7 @@ T_fade = T_base / Time.timeScale
 |------|---------|------|
 | 规则怪谈 #3 | 规则数据（文本、状态、变化）、规则发现接口 | `IRuleSystem.GetRuleDisplayData(ruleId)`, `IRuleSystem.GetCurrentVariant()`, `IRuleSystem.DiscoverRule(ruleId)` |
 | 交互系统 #11 | 阅读交互触发事件 | `InteractionEvents.ReadStarted` |
-| 游戏状态管理 #22 | 游戏暂停状态管理 | `Time.timeScale` 控制 |
+| 游戏状态管理 #22 | 游戏暂停状态管理、Time.timeScale 控制 | `Time.timeScale` 设置/恢复、`GameEvents.GamePaused` 事件 |
 | 站点数据 #14 | 当前站点的规则配置 | 通过规则怪谈系统间接获取 |
 
 ### 下游依赖（本系统被依赖）
@@ -406,7 +407,7 @@ GameEvents.ForceCloseAllUI     // 强制关闭所有UI
 | `abnormalTextColor` | Color | #FF4444 | — | 异常状态文本颜色。影响恐怖氛围 |
 | `textFontSize` | int | 18 | 14–24 | 规则文本字号。影响可读性 |
 | `panelOpacity` | float | 0.95 | 0.8–1.0 | 告示面板不透明度。太低→背景干扰阅读 |
-| `readingCooldown` | float | 0 s | 0–30 | 关闭后再次打开的冷却时间。>0 防滥用暂停 |
+| `readingCooldown` | float | 5 s | 0–30 | 关闭后再次打开的冷却时间。>0 防滥用暂停 |
 | `scrollSpeed` | float | 50 | 20–100 | 规则列表滚动速度（像素/滚轮单位） |
 | `enableRichText` | bool | true | — | 是否解析富文本标签。false→纯文本显示 |
 | `titleText` | string | "站点规则告示" | — | 告示标题文本。支持本地化 |

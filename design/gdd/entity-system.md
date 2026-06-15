@@ -67,6 +67,10 @@
 
 **MVP 范围**：仅实现注视者。模仿者和追猎者在本文档中仅做概述，详细设计留待 Phase 3 补充。
 
+**模仿者/追猎者最低参数**：
+- 模仿者识破条件：连续注视 > 3 秒 或 使用特定物品
+- 追猎者噪音阈值：NoiseLevel > 0.7
+
 ### 3. 注视者（Watcher）— 详细设计
 
 #### 3.1 核心机制
@@ -259,6 +263,8 @@ isAttacking = (distanceToTarget ≤ attackRange) && (currentState == Hunting) &&
 | attackRange | float | 0.5–3.0 | 攻击触发距离 (米)，默认 1.5 |
 | currentState | EntityState | 枚举 | 当前实体状态 |
 | target.IsBreakdown | bool | true/false | 目标是否处于崩溃状态 |
+
+> **注**：攻击判定基于欧氏距离，但注视者必须在 NavMesh 可达路径上才能触发攻击（防止穿墙攻击）。额外检查：`NavMeshAgent.pathStatus != PathStatus.PathInvalid`
 
 **攻击后的处理**：
 - 被攻击的玩家进入死亡状态（由玩家状态系统处理）
@@ -583,6 +589,7 @@ T_pathUpdate = 1.0 / PathUpdateFrequency
 | 多人网络 #17 | Host/Client 判定、RPC 通道、状态同步 | `PhotonNetwork.IsMasterClient`, `PhotonView.RPC()` |
 | 游戏状态管理 #22 | 游戏状态查询（仅在 Playing 状态运行 AI） | `GameManager.CurrentState` |
 | 玩家状态 #12 | 玩家崩溃状态查询 | `PlayerController.SanityState` |
+| 理智系统 #6 | 幻觉事件驱动——幻觉实体生成 | `HallucinationEvents.Start`, `HallucinationEvents.End` |
 
 ### 下游依赖（本系统被依赖）
 
@@ -604,6 +611,7 @@ public interface IEntitySystem
     List<EntityBase> GetEntitiesInRange(Vector3 position, float range);
     int GetActiveEntityCount(EntityType type);
     bool IsEntityNearPlayer(int playerId, float range);
+    float GetClosestEntityNormalizedDistance(int playerId); // 返回最近实体到玩家的归一化距离（0=重合，1=最大检测范围外），供恐怖导演使用
 
     // 控制接口（供外部系统调用）
     void ForceDespawnAll();                        // 强制移除所有实体（站点卸载时）
@@ -660,6 +668,9 @@ public static class EntityEvents
 
     // 实体接近玩家 — 通知恐怖导演调整紧张度
     public const string NearPlayer = "entity.near_player";
+
+    // 玩家被实体捕获（追猎者/模仿者触发） — 通知单局流程处理捕获逻辑
+    public const string PlayerCaptured = "Entity.PlayerCaptured";
 }
 ```
 

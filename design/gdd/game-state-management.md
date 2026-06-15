@@ -54,6 +54,7 @@ public enum GameState
     None,           // 初始占位，不应作为运行时状态
     MainMenu,       // 主菜单
     Loading,        // 加载场景/资源
+    Lobby,          // 大厅 — 创建/加入房间，等待其他玩家，最后的安全空间
     Playing,        // 游戏进行中
     Paused,         // 暂停
     Inventory,      // 背包/菜单界面（游戏暂停叠加层）
@@ -229,6 +230,8 @@ public static class EventBus
 
     public static void Subscribe(string eventName, Action<object> handler) { ... }
     public static void Unsubscribe(string eventName, Action<object> handler) { ... }
+    // 注意：EventBus.Publish 必须在主线程调用。Unity API 不是线程安全的，
+    // 如果从工作线程调用 Publish，需要先调度到主线程（如使用 UnityMainThreadDispatcher）。
     public static void Publish(string eventName, object data = null)
     {
         // 迭代副本，防止在回调中修改集合
@@ -273,7 +276,7 @@ InputManager (检测到 ESC 键)
 | 1 | **转换期间的重入请求** | OnEnter/OnExit 回调中发布新的状态请求事件 | `_isTransitioning` 标志位拒绝，打印警告日志 |
 | 2 | **幂等转换** | 当前已是 Playing，再次收到 RequestPlay | 直接返回 `true`，不触发回调，不发布事件 |
 | 3 | **非法转换** | 当前 Loading，收到 RequestPause（不在转换表中） | 返回 `false`，打印 `LogWarning`，状态不变 |
-| 4 | **Loading 场景加载失败** | `SceneManager.LoadSceneAsync` 回调错误 | OnEnter 中注册失败回调，自动回退到 `MainMenu`，弹出错误提示 |
+| 4 | **Loading 场景加载失败** | `SceneManager.LoadSceneAsync` 回调错误 | OnEnter 中注册失败回调，自动回退到 `MainMenu`。失败时显示错误 UI（简短提示文本 + 自动回退倒计时 3 秒后回到 MainMenu） |
 | 5 | **Quitting 终态** | 进入 Quitting 后收到任何事件 | Quitting 的转换集为空，所有请求被拒绝；OnEnter 中调用 `Application.Quit()` |
 | 6 | **单例重复实例** | 场景切换时 GameManager 被重复创建 | Awake 中检测 `Instance != null`，销毁多余实例 |
 | 7 | **事件订阅内存泄漏** | 系统销毁时未取消订阅 | 提供 `Unsubscribe`；系统在 `OnDestroy` 中调用 |
@@ -384,5 +387,5 @@ InputManager (检测到 ESC 键)
 |---|------|------|------|
 | 1 | **Lobby 是独立状态还是 Playing 的子状态？** | 影响转换表和 UI 切换逻辑 | 当前设计 Lobby = MainMenu → Loading → Playing 的中间流程；如果需要大厅内聊天/准备，可考虑添加 `Lobby` 状态 |
 | 2 | **Inventory 是否需要独立状态？** | 暂停叠加层 vs 独立状态 | 当前设计为独立状态（Playing → Inventory），如果背包不暂停游戏则改为 Playing 的子状态 |
-| 3 | **多人环境下状态由谁决定？** | Host 决定还是全员投票 | 建议 Host（房主）拥有状态转换权限，客户端通过 Photon RPC 同步状态 |
+| 3 | **多人环境下状态由谁决定？** | Host 决定还是全员投票 | **已决定**：Host（房主）拥有状态转换权限，客户端通过 Photon RPC 同步状态。客户端发送 `RequestXxx` RPC，Host 验证合法性后执行转换并广播 `StateChanged` |
 | 4 | **GameOver 后是否直接回 MainMenu 还是显示结算画面？** | 影响 GameOver → MainMenu 的转换路径 | 当前设计支持 GameOver → Loading（重新开始）和 GameOver → MainMenu（返回），结算画面在 GameOver 状态内显示 |

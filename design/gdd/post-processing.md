@@ -79,6 +79,8 @@ URP 的 Volume 系统设计用于空间混合（如从室内走到室外），�
 | ColorTemperature | Color Adjustments | temperature | -2000–2000 | 0.0 |
 | ColorTint | Color Adjustments | tint | -1.0–1.0 | 0.0 |
 | Saturation | Color Adjustments | saturation | -100–100 | 0.0 |
+
+> **色彩参数单位说明**：所有色彩调整参数（Saturation、ColorTemperature、ColorTint、PostExposure）单位为 URP Color Adjustments 标准。Saturation 范围 -100 到 100（0 = 原始饱和度，-100 = 完全去色，+100 = 最大饱和度）。
 | PostExposure | Color Adjustments | postExposure | -5.0–5.0 | 0.0 |
 | BloomIntensity | Bloom | intensity | 0.0–5.0 | 0.0 |
 | BloomThreshold | Bloom | threshold | 0.0–5.0 | 0.9 |
@@ -523,6 +525,7 @@ public interface IPostProcessingManager
 | `colorTemperatureRange` | float | 0–3000 | 1500 | 色温变化范围（±K）。控制异常状态的冷暖感 |
 | `bloomIntensityMax` | float | 0.0–5.0 | 2.0 | 泛光上限。太高→光晕溢出 |
 | `dirtyCheckInterval` | float | 0–0.1s | 0.0 | 脏标记检查间隔。0 = 每帧检查 |
+| `effectIntensityMultiplier` | float | 0.5–2.0 | 1.0 | 全局效果强度乘数。应用于所有效果源的最终强度值，用于快速调节整体后处理浓度（如低配设备降低到 0.7） |
 
 ## 视觉/音频
 
@@ -571,7 +574,9 @@ public interface IPostProcessingManager
 
 ## UI 需求
 
-后处理系统无 UI 需求。所有视觉效果直接渲染到画面，不涉及 UI 元素。
+后处理系统无 UI 需求。所有视觉效果直接渲染到游戏画面，不涉及 UI 元素。
+
+**UI 与后处理的关系**：UI 不受后处理影响。恐怖游戏中 UI 必须始终可读——理智条、倒计时、交互提示等信息在玩家最紧张时反而最关键，不能被色差或暗角遮挡。技术实现上，UI Canvas 渲染在后处理之后（使用独立的 Camera 或 Canvas 排序层），确保 UI 始终清晰。
 
 ## 验收标准
 
@@ -590,7 +595,7 @@ public interface IPostProcessingManager
 
 | # | 问题 | 选项 | 当前倾向 |
 |---|------|------|---------|
-| Q1 | **崩溃状态是否使用自定义 Shader 还是纯 URP 后处理？** | A) 自定义 Shader（圆形收缩 + 裂纹）；B) 纯 URP 后处理（强暗角 + 色差模拟） | A — 自定义 Shader 效果更好，但需要额外开发。MVP 可先用 B 快速验证 |
+| Q1 | **崩溃状态是否使用自定义 Shader 还是纯 URP 后处理？** | A) 自定义 Shader（圆形收缩 + 裂纹）；B) 纯 URP 后处理（强暗角 + 色差模拟） | **已决定**：Phase 3 实现自定义 Shader（方案 A）。MVP 先用 URP Vignette + 色差模拟崩溃效果（方案 B），确保崩溃状态在 MVP 可体验，Shader 留到 Phase 3 精修 |
 | Q2 | **异常切换时是否需要屏幕闪烁效果？** | A) 有短暂白闪/黑闪（1-2 帧）；B) 无闪烁，纯渐变 | A — 闪烁是异常切换的标志性瞬间，但需要控制时长避免癫痫风险 |
 | Q3 | **色温偏移的方向（冷色 vs 暖色）？** | A) 异常状态偏冷（-1500K，蓝绿调）；B) 异常状态偏暖（+1500K，橙红调） | A — 冷色更符合"地铁站变阴冷"的恐怖感。但可作为调节旋钮 |
 | Q4 | **是否支持玩家关闭部分后处理效果？** | A) 全部强制开启；B) 提供设置菜单关闭部分效果（色差、畸变、噪点） | B — 部分玩家对色差/畸变敏感（眩晕），应提供关闭选项 |

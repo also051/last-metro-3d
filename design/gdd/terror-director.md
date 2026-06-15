@@ -12,7 +12,6 @@
 
 **Player Fantasy**：我走进一个安静的地铁站，只有空调嗡鸣和远处的广播声。气氛平静但不放松——我知道这种安静不会持续太久。果然，灯光开始微微闪烁，低频嗡鸣渐渐渗入。心跳加速。然后——一切恢复正常。我松了口气。但三分钟后，灯光再次闪烁，这次伴随广播失真。紧张感比上次更强。我开始跑。恐怖导演让我体验了一场精心编排的恐怖电影——我不是观众，我是主角。
 
-</s>
 
 ## 玩家体验
 
@@ -38,7 +37,6 @@
 | 实体接近 | 生理恐惧，心跳加速 | 实体距离叠加紧张度，心跳声渐强 |
 | 低理智时 | 你已经够害怕了，不需要外部刺激 | 恐怖导演降低外部紧张度（减法设计） |
 
-</s>
 
 ## 详细设计
 
@@ -82,26 +80,26 @@ T_base = Baseline + Amplitude × sin(2π × t / Period + Phase)
 当玩家理智值较低时，恐怖导演**降低**外部恐怖刺激。这是"减法设计"——玩家已经被自己吓到了，不需要外部再加压。
 
 ```
-SanityDampener = 1.0 - SanityReduction × (1.0 - AvgSanity / 100)
+SanityDampener = 1.0 - SanityReduction × (1.0 - MinSanity / 100)
 ```
 
 | 符号 | 类型 | 范围 | 说明 |
 |------|------|------|------|
 | SanityReduction | float | 0.0–0.8 | 理智抑制强度（调节旋钮） |
-| AvgSanity | float | 0–100 | 全队平均理智值（多人取最低值） |
+| MinSanity | float | 0–100 | 全队最低理智值（多人取最低值，非平均） |
 | SanityDampener | float | 0.2–1.0 | 抑制因子（1.0 = 无抑制） |
 
 **输出范围**：1.0 - SanityReduction 到 1.0。默认 SanityReduction=0.5 → 输出范围 0.50–1.00。
 
 **工作示例**（SanityReduction=0.5）：
 
-- AvgSanity=100（正常）: Dampener = 1.0 - 0.5 × (1.0 - 1.0) = 1.00（无抑制）
-- AvgSanity=70（警觉）: Dampener = 1.0 - 0.5 × (1.0 - 0.7) = 0.85（轻微抑制）
-- AvgSanity=50（恐慌）: Dampener = 1.0 - 0.5 × (1.0 - 0.5) = 0.75（中等抑制）
-- AvgSanity=30（崩溃边缘）: Dampener = 1.0 - 0.5 × (1.0 - 0.3) = 0.65（强抑制）
-- AvgSanity=10（崩溃）: Dampener = 1.0 - 0.5 × (1.0 - 0.1) = 0.55（最大抑制）
+- MinSanity=100（正常）: Dampener = 1.0 - 0.5 × (1.0 - 1.0) = 1.00（无抑制）
+- MinSanity=70（警觉）: Dampener = 1.0 - 0.5 × (1.0 - 0.7) = 0.85（轻微抑制）
+- MinSanity=50（恐慌）: Dampener = 1.0 - 0.5 × (1.0 - 0.5) = 0.75（中等抑制）
+- MinSanity=30（崩溃边缘）: Dampener = 1.0 - 0.5 × (1.0 - 0.3) = 0.65（强抑制）
+- MinSanity=10（崩溃）: Dampener = 1.0 - 0.5 × (1.0 - 0.1) = 0.55（最大抑制）
 
-**多人策略**：取全队最低理智值作为 `AvgSanity`，确保最脆弱的玩家不会被过度刺激。
+**多人策略**：取全队最低理智值作为 `MinSanity`，确保最脆弱的玩家不会被过度刺激。
 
 ### 3. 异常切换尖峰
 
@@ -178,9 +176,16 @@ void UpdateTension()
     // 1. 计算基础正弦波
     float t_base = baseline + amplitude * Mathf.Sin(2f * Mathf.PI * timer / period);
 
-    // 2. 计算理智抑制
-    float avgSanity = GetLowestSanityInTeam() / 100f;
-    float dampener = 1f - sanityReduction * (1f - avgSanity);
+    // 2. 计算理智抑制（取全队最低理智值）
+    // 遍历所有玩家调用 ISanitySystem.GetSanityNormalized()，取最小值
+    // 注：4 人遍历开销可忽略（< 0.01ms），未来扩展需注意
+    float minSanity = 1f;
+    foreach (var player in PlayerRegistry.AllPlayers)
+    {
+        float s = player.SanitySystem.GetSanityNormalized(); // 0-1
+        if (s < minSanity) minSanity = s;
+    }
+    float dampener = 1f - sanityReduction * (1f - minSanity);
 
     // 3. 计算异常尖峰
     float t_anomaly = 0f;
@@ -250,7 +255,6 @@ void UpdateTension()
 | 0.6–0.8 | 多层 tension 音乐 | 异常环境音增强，广播失真 | `snapshot/tension` |
 | 0.8–1.0 | 全层 tension + 低频压迫 | 最大强度异常音效 | `snapshot/chase` |
 
-</s>
 
 ## 公式
 
@@ -352,7 +356,6 @@ UpdateInterval = max(0.1, BaseInterval / PerformanceScale)
 
 **输出范围**：0.05–0.2s。默认 0.1s（每秒 10 次），足够平滑且不影响性能。
 
-</s>
 
 ## 边界情况
 
@@ -371,7 +374,6 @@ UpdateInterval = max(0.1, BaseInterval / PerformanceScale)
 | 11 | **断线重连** | 玩家断线后重连 | 从 Host 同步当前 T_final 和 timer。重连后 3 秒内不触发异常尖峰（防止延迟导致的突兀尖峰） |
 | 12 | **寂静时刻与异常切换冲突** | 寂静时刻期间发生异常切换 | 异常切换中断寂静，立即播放切换音效。寂静计时器重置 |
 
-</s>
 
 ## 依赖关系
 
@@ -436,7 +438,6 @@ public static class TerrorEvents
 }
 ```
 
-</s>
 
 ## 调节旋钮
 
@@ -457,7 +458,6 @@ public static class TerrorEvents
 | `updateInterval` | float | 0.1s | 0.05–0.2s | 紧张度更新频率 |
 | `periodRandomRange` | float | 0.2 | 0.0–0.5 | 周期随机化范围（±20%） |
 
-</s>
 
 ## 视觉/音频
 
@@ -491,7 +491,6 @@ public static class TerrorEvents
 | 0.6–0.8 | 暗角增强 (Vignette 0.3) + 轻微色差 |
 | 0.8–1.0 | 强暗角 (Vignette 0.5) + 色差 + 噪声 |
 
-</s>
 
 ## UI 需求
 
@@ -499,7 +498,6 @@ public static class TerrorEvents
 
 （可选：开发版本提供调试 UI 显示当前 T_final、T_base、Dampener、T_anomaly、T_entity 的数值，仅用于调参。）
 
-</s>
 
 ## 验收标准
 
@@ -516,7 +514,6 @@ public static class TerrorEvents
 | AC-9 | 暂停游戏后 timer 冻结，恢复后从暂停点继续 | 手动测试：暂停 5 秒后恢复，验证紧张度曲线连续 |
 | AC-10 | 开发版本可通过调节旋钮实时调整紧张度曲线 | 手动测试：修改 baseline/period，验证曲线响应 |
 
-</s>
 
 ## 开放问题
 
@@ -529,7 +526,6 @@ public static class TerrorEvents
 | Q5 | **多人游戏中是否需要为每个玩家设置不同的 Phase（Phase offset）？** | A) 所有玩家共享同一紧张度曲线；B) 每个玩家有微小的相位偏移 | A — 共享曲线更简单，且恐怖是集体体验。相位偏移可能导致玩家之间交流时描述不一致 |
 | Q6 | **假异常的紧张度尖峰强度应该是多少？** | A) 真异常的 30%；B) 真异常的 50%；C) 固定小值 0.15 | A — 假异常应该有轻微的紧张感但不要太强，30% 是合理的比例 |
 
-</s>
 
 ---
 

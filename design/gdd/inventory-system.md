@@ -432,7 +432,7 @@ canStack = slot.IsEmpty OR (slot.currentItem.id == item.id AND slot.stackCount <
 
 ### 2. 物品栏剩余空间计算
 
-计算物品栏还能容纳多少个指定物品。
+计算物品栏还能容纳多少个指定物品。CanAccept 检查 itemId 匹配 + 堆叠未满。
 
 ```
 remainingSpace = Σ max(0, slot_i.maxStackSize - slot_i.stackCount)  for all i where slot_i can accept item
@@ -456,8 +456,9 @@ remainingSpace = Σ max(0, slot_i.maxStackSize - slot_i.stackCount)  for all i w
   - 槽位 4：空
   - 槽位 5：空
   - 槽位 6：钥匙卡 × 1（不同类型，不计入电池空间）
-- 可接受电池的槽位：槽位 2（同类未满）、槽位 4（空）、槽位 5（空）
-- remainingSpace = (3-1) + 1×3 + 1×3 = 2 + 3 + 3 = 8 个电池
+- 可接受电池的槽位：槽位 2（同类未满，剩余 2 空间）、槽位 4（空，可放 3 个）、槽位 5（空，可放 3 个）
+- 注意：槽位 3（药丸）和槽位 6（钥匙卡）不可接受电池（itemId 不匹配），不计入
+- remainingSpace = (3-1) + 3 + 3 = 2 + 3 + 3 = 8 个电池（仅同类未满槽位 + 空槽位）
 
 ### 3. 丢弃位置计算
 

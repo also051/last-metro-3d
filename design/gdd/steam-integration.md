@@ -67,7 +67,7 @@ public class SteamManager : MonoBehaviour
     public static SteamManager Instance { get; private set; }
     public static bool SteamAvailable { get; private set; }
 
-    private const uint APP_ID = 0; // TODO: 替换为实际 App ID
+    private const uint APP_ID = 480; // 开发阶段使用 Steamworks 测试 App ID 480，发布前替换为正式 ID
 
     private void Awake()
     {
@@ -167,7 +167,7 @@ UI 显示成就通知
 | `no_death_run` | 完美通勤 | 生存 | 一局游戏内未死亡 |
 | `rule_master` | 规则大师 | 探索 | 连续遵守 10 条规则 |
 | `team_escape` | 团队逃脱 | 社交 | 4 名玩家全部存活通关 |
-| `lone_wolf` | 孤狼 | 社交 | 单人模式通关 |
+| `lone_wolf` | 孤狼 | 社交 | 单人模式通关（注：单人模式为 MVP 简化方案，4 人合作仍为主要体验） |
 | `???'s_secret` | ??? | 隐藏 | 发现隐藏站点 |
 
 **成就进度追踪**：
@@ -325,9 +325,9 @@ public class SteamCloudSync : MonoBehaviour
 
         var localMeta = JsonUtility.FromJson<SaveMetadata>(File.ReadAllText(localPath));
 
-        // 比较时间戳
-        var cloudTime = DateTime.Parse(cloudMeta.lastModified);
-        var localTime = DateTime.Parse(localMeta.lastModified);
+        // 比较时间戳（使用 ParseExact 确保格式一致）
+        var cloudTime = DateTime.ParseExact(cloudMeta.lastModified, "yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        var localTime = DateTime.ParseExact(localMeta.lastModified, "yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
         if (cloudTime > localTime.AddMinutes(1))
             return SaveConflict.CloudNewer;

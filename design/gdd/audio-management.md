@@ -78,6 +78,8 @@ Master
 | `sfx/2d/` | SFX_2D | `sfx/2d/anomaly_switch`, `sfx/2d/sanity_pulse` |
 | `ui/` | UI | `ui/pickup`, `ui/menu_click`, `ui/notification` |
 
+**FMOD 事件路径命名规范**：统一使用小写斜杠风格（`category/subcategory/name`），单词间用下划线分隔（`anomaly_switch_begin`）。所有事件路径必须在 FMOD Studio 中按此规范命名，代码中引用路径字符串时需与 FMOD 项目保持一致。
+
 ### 2. 空间音频
 
 **设计目标**：所有 3D 音效使用 FMOD 的内置空间化，支持距离衰减、方向性、遮挡。
@@ -538,6 +540,8 @@ Score = Priority × 1000 + Distance × 10 + Age
 | Age | float | 0–∞ s | 已播放时长（越长越可能被淘汰） |
 | Score | float | 0–∞ | 评分（越低越优先保留） |
 
+**设计说明**：Priority=0 且 Distance=0 时 Score 极低（接近 0），这是有意设计——近距离关键音效（如实体吼叫、异常切换）永远不被淘汰，即使在音效洪泛场景中也能保证玩家听到关键声音。
+
 **输出范围**：0–∞。评分最低的事件被淘汰。
 
 **工作示例**：
@@ -561,7 +565,7 @@ Score = Priority × 1000 + Distance × 10 + Age
 | 9 | **玩家在菜单中调节音量** | 设置界面的音量滑块变化 | 实时更新对应总线的 volume，立即生效 |
 | 10 | **FMOD CPU 占用过高** | 大量 3D 音效 + 复杂 DSP 效果 | 限制同时播放数、使用 FMOD Profiler 监控 CPU 占用 |
 | 11 | **多人游戏中每个客户端音效不同步** | 网络延迟导致音效触发时间不同 | 音效触发由主机广播，客户端延迟执行；关键音效（如异常切换）使用 RPC 同步 |
-| 12 | **理智低语在玩家静止时过于明显** | 玩家躲藏不动时低语声清晰可闻 | 低语音量根据玩家移动速度动态调整——静止时降低低语音量 |
+| 12 | **理智低语在玩家静止时过于明显** | 玩家躲藏不动时低语声清晰可闻 | 低语音量根据玩家移动速度动态调整——静止时降低低语音量。公式：`whisperVolume = baseVolume × Lerp(0.3, 1.0, playerSpeed / walkSpeed)`，静止时音量为基准的 30% |
 
 ## 依赖关系
 
@@ -667,7 +671,9 @@ public interface IAudioManager
 | 环境音效 | 滑块 | 0.8 | 控制 Ambience 总线 |
 | 游戏音效 | 滑块 | 1.0 | 控制 SFX 总线 |
 | UI 音效 | 滑块 | 0.8 | 控制 UI 总线 |
-| 语音音量 | 滑块 | 1.0 | 控制 Voice 总线 |
+| 语音音量 | 滑块 | 1.0 | 控制 FMOD Voice 总线的增益 |
+
+**语音音量说明**：语音音量滑块控制 FMOD Voice 总线的增益，仅影响游戏内环境语音（如广播、NPC 对话），不影响 Photon Voice 2 的玩家语音通话音量。玩家通话音量由 Photon Voice 2 独立管理，在设置界面中另设滑块。
 
 **设计原则**：
 

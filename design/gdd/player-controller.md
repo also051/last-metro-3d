@@ -718,7 +718,7 @@ public class PlayerController : MonoBehaviour
 **客户端预测**：
 - 其他玩家的位置使用 `Vector3.Lerp` 插值平滑
 - 状态切换立即生效（不插值）
-- 100ms 以上延迟时增加插值缓冲
+- 插值缓冲具体参数为 Phase 2 实现阶段细节（缓冲大小、延迟补偿策略等需根据实际网络环境调优）
 
 ```csharp
 // Photon 同步示例
@@ -746,6 +746,8 @@ public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
 ```
 
 ### 7. 调节旋钮
+
+**MVP 阶段核心旋钮**：walkSpeed, sprintSpeed, crouchSpeed, staminaMax, staminaDrainRate, staminaRecoveryRate, sprintRecoveryRate, mouseSensitivity, interactionRange（共 9 个）。其余旋钮在 Phase 2/3 实现阶段再调优。
 
 | 旋钮 | 类型 | 默认值 | 范围 | 说明 |
 |------|------|--------|------|------|
@@ -781,7 +783,7 @@ public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
 | 事件 | 触发条件 | FMOD 事件 | 传播距离 | 说明 |
 |------|---------|----------|---------|------|
 | 脚步声-行走 | Walking 状态，按节拍 | `SFX/Player/Footstep_Walk` | 5m | 轻微，不吸引追猎者 |
-| 脚步声-冲刺 | Running 状态，按节拍 | `SFX/Player/Footstep_Run` | 15m | 响亮，吸引追猎者 |
+| 脚步声-冲刺 | Running 状态，按节拍 | `SFX/Player/Footstep_Run` | 15m | 响亮，吸引追猎者。传播距离 15m 与追猎者感知范围对齐——冲刺玩家刚好进入追猎者探测半径 |
 | 脚步声-蹲伏 | CrouchWalking 状态 | `SFX/Player/Footstep_Crouch` | 2m | 极轻，几乎无声 |
 | 呼吸恢复 | ForcedWalk 进入 | `SFX/Player/Breathing_Heavy` | 15m | 3 秒持续，大声 |
 | 呼吸正常 | 静止恢复耐力 | `SFX/Player/Breathing_Normal` | 5m | 轻声，环境音 |
@@ -844,7 +846,7 @@ public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
 | # | 问题 | 影响 | 建议 |
 |---|------|------|------|
 | 1 | **冲刺速度是否应该随耐力降低而减慢？** | 影响冲刺手感和耐力管理策略 | 建议 MVP 不实现——纯"有/无"二元更清晰。Phase 3 可考虑在耐力 < 30 时线性减速至 80% |
-| 2 | **蹲伏是否应该有独立的碰撞体尺寸？** | 影响蹲伏躲藏的可靠性 | 建议实现——蹲伏时碰撞体高度减半，确保能躲在桌下/柱后。CharacterController.height 动态调整 |
+| 2 | **蹲伏是否应该有独立的碰撞体尺寸？** | 影响蹲伏躲藏的可靠性 | **已决定**：蹲伏时 `CharacterController.height` 减半（2.0m → 1.0m），`center` 下移（0 → -0.5m），确保能躲在桌下/柱后。站立恢复时还原 |
 | 3 | **交互期间是否允许取消？** | 影响紧急情况下的操控感 | 建议允许——按 ESC 或移动键取消交互，回到 Idle 状态。交互进度不保留 |
 | 4 | **多人游戏中强制蹲伏状态如何同步？** | 狭窄空间对不同玩家可能不同 | 建议狭窄空间检测基于服务器权威（主机），客户端收到同步后执行蹲伏 |
 | 5 | **耐力系统是否应该与理智系统联动？** | 低理智时耐力恢复变慢？ | 建议 Phase 3 考虑，MVP 保持独立。可能的设计：理智 < 30 时耐力恢复速率 ×0.7 |

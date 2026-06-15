@@ -168,7 +168,7 @@ SaveSystem.LoadAsync(dataType)
 | 局结束（胜利/死亡） | progress.json | 一次 |
 | 解锁达成 | progress.json | 一次 |
 | 退出游戏 | settings.json + progress.json | 一次 |
-| 定时自动保存 | progress.json | 每 60s（仅 Playing 状态外） |
+| 定时自动保存 | progress.json | 每 60 秒自动保存（仅在 Playing 状态下） |
 
 ### 代码结构
 
@@ -250,7 +250,8 @@ public class SaveSystem : MonoBehaviour
                 File.Copy(path, bakPath, true);
             }
             
-            // 原子替换
+            // 原子替换：先检查目标文件是否存在，存在则删除，再执行 File.Move
+            if (File.Exists(path)) File.Delete(path);
             File.Move(tmpPath, path);
             
             // 更新元数据
@@ -457,7 +458,7 @@ public static class SaveEvents
 
 | # | 问题 | 影响 | 建议 |
 |---|------|------|------|
-| 1 | **使用 JsonUtility 还是 Newtonsoft.Json？** | JsonUtility 不支持 Dictionary 序列化，Newtonsoft 需要额外包 | 建议使用 Newtonsoft.Json（com.unity.nuget.newtonsoft-json），支持更丰富的类型 |
+| 1 | **使用 JsonUtility 还是 Newtonsoft.Json？** | JsonUtility 不支持 Dictionary 序列化，Newtonsoft 需要额外包 | MVP 使用 JsonUtility，如遇到 Dictionary 序列化问题则切换到 Newtonsoft.Json（com.unity.nuget.newtonsoft-json） |
 | 2 | **统计数据是否需要更细粒度的分类？** | 当前按全局统计，是否需要按站点/按局的细分统计 | MVP 先做全局统计，Phase 3+ 按需扩展 |
 | 3 | **存档是否需要加密？** | 单机游戏，统计数据可被轻易修改 | MVP 不加密；若后续有排行榜需求再考虑 |
 | 4 | **Steam Cloud 同步时机？** | 启动时拉取？退出时推送？实时？ | 建议：启动时拉取，退出时推送，局结束时推送（Phase 2+） |

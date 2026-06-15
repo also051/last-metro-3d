@@ -525,7 +525,7 @@ BW_entity = N_entities × F_entity × S_packet
 
 | 符号 | 类型 | 范围 | 说明 |
 |------|------|------|------|
-| N_entities | int | 0–10 | 当前站点活跃实体数 |
+| N_entities | int | 0–5 | 当前站点活跃实体数（3 种实体各有 1-2 个实例，与实体系统 #4 对齐） |
 | F_entity | float | 5–15 Hz | 实体同步频率 |
 | S_packet | int | 32–64 bytes | 单次实体数据包大小 |
 | BW_entity | float | unbounded | 实体同步带宽（bytes/s） |
@@ -749,7 +749,7 @@ public static class NetworkEvents
 | `maxReconnectAttempts` | int | 1–5 | 3 | 最大重连尝试次数 |
 | `entityDistanceCull` | float | 30–100 m | 50 | 实体同步距离裁剪。超出此距离的实体不同步 |
 | `entityLODDistance` | float | 20–50 m | 30 | 实体 LOD 降频距离。超出此距离降为 5 Hz 同步 |
-| `hostMigrationTimeout` | float | 5–15 s | 10 | Host 迁移超时。超过此时间判定 Host 迁移失败 |
+| `hostMigrationTimeout` | float | 5–10 s | 5–10 | Host 迁移超时。超过此时间判定 Host 迁移失败（与边界情况描述一致） |
 | `roomPersistTimeout` | float | 10–60 s | 30 | 房间保留时间。所有玩家离开后房间保留的时间 |
 | `lobbyCountdown` | float | 3–30 s | 5 | 大厅倒计时。所有玩家准备后开始游戏的等待时间 |
 | `minPlayersToStart` | int | 1–4 | 2 | 最少玩家数。低于此数无法开始游戏 |
@@ -834,7 +834,7 @@ public static class NetworkEvents
 | # | 标准 | 验证方法 |
 |---|------|---------|
 | AC-1 | 4 名玩家可以创建/加入同一个房间，所有玩家看到相同的房间状态 | 多人测试：4 台设备加入同一房间，验证玩家列表、准备状态一致 |
-| AC-2 | 玩家位置同步延迟 < 150ms（在正常网络条件下） | 多人测试：Host 和 Client 分别记录玩家位置时间戳，验证差值 < 150ms |
+| AC-2 | 玩家位置同步延迟 < 100ms（在正常网络条件下） | 多人测试：Host 和 Client 分别记录玩家位置时间戳，验证差值 < 100ms（与延迟感知表一致：0-50ms 完全无感，50-150ms 轻微延迟，100ms 为可接受上限） |
 | AC-3 | 异常切换对所有客户端同步生效（延迟 < 200ms） | 多人测试：Host 触发异常切换，验证所有 Client 在 200ms 内进入相同状态 |
 | AC-4 | 物品拾取请求-确认流程正确处理并发请求 | 多人测试：两个玩家同时拾取同一物品，验证只有一个成功，另一个收到拒绝 |
 | AC-5 | 玩家断线后 60 秒内重连，恢复完整游戏状态 | 多人测试：玩家断线 → 重连，验证位置、背包、理智值、游戏状态完全恢复 |

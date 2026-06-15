@@ -76,6 +76,7 @@
 - 条状长度有±5%的随机抖动，防止玩家通过像素测量精确值
 - 低理智时条状边缘变得不规则（碎裂纹理），进一步模糊长度判断
 - 理智条的填充颜色有轻微的色相偏移（±10°），同一理智值可能呈现不同色调
+- FuzzFactor 使用 Perlin 噪声（而非 Random.Range），避免视觉抖动
 
 **设计意图**：玩家通过颜色和脉冲频率感知理智状态，而非精确数值。这与理智系统的"模糊数值"设计哲学一致——玩家知道自己"不太对劲"，但不确定具体多严重。
 
@@ -270,6 +271,8 @@ PulseFreq = F_base × (1 + (1 - S / S_max) × F_mult)
 | 单局流程 #23 | 当前站序、倒计时、运行阶段 | `RunEvents.StationEntered`, `RunEvents.CountdownStarted`, `RunEvents.CountdownTick`, `RunEvents.CountdownEnded`, `RunEvents.TransitionStarted`, `RunState.CurrentStationIndex`, `RunState.CurrentPhase` |
 | 交互系统 #11 | 当前交互目标、交互状态 | `IInteractionSystem.GetCurrentTarget()`, `InteractionEvents.TargetChanged`, `InteractionEvents.InteractionStarted`, `InteractionEvents.InteractionCompleted` |
 
+> 依赖声明修正：交互系统 #11 和背包系统 #10 为硬依赖——HUD 的交互提示和物品栏显示直接依赖这两个系统的实时数据。
+
 ### 下游依赖（本系统被依赖）
 
 | 系统 | 依赖内容 | 接口 |
@@ -338,6 +341,7 @@ public static class HUDEvents
 | `countdownFuzzThreshold` | float | 60s | 30-90 | 倒计时开始精确显示的阈值。太高→精确显示太早；太低→模糊时间太长 |
 | `countdownPreciseThreshold` | float | 30s | 15-45 | 倒计时显示精确秒数的阈值 |
 | `countdownFuzzAmount` | float | 0.03 | 0.01-0.08 | 倒计时条模糊因子幅度 |
+| `countdownFuzzDifficultyScale` | float | 1.0 | 0.5-2.0 | 倒计时模糊因子的难度缩放系数。高难度预设可增大此值以增加信息缺失 |
 | `interactionPromptYOffset` | float | -100px | -150 to -50 | 交互提示相对屏幕中心的Y偏移。太高→遮挡准星；太低→靠近物品栏 |
 | `interactionPromptMaxWidth` | float | 40% | 30-50 | 交互提示文本最大宽度（屏幕宽度百分比） |
 | `hudBackgroundAlpha` | float | 0.4 | 0.2-0.6 | HUD元素半透明背景的不透明度。太低→看不清；太高→遮挡视野 |

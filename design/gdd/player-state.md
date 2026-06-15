@@ -139,7 +139,7 @@ D_final = D_base × M_difficulty × M_status
 | D_final | float | 0–100 | 最终伤害值 |
 | D_base | float | 10–50 | 基础伤害值（来自伤害来源表） |
 | M_difficulty | float | 0.5–1.5 | 难度倍率（由难度管理 #24 控制） |
-| M_status | float | 0.8–1.5 | 状态效果倍率（如中毒时受到额外伤害） |
+| M_damage_status | float | 0.8–1.5 | 状态效果倍率（如中毒时受到额外伤害） |
 
 **输出范围**：D_final 被 clamp 到 [0, HP_current]，不会出现负数 HP。
 
@@ -288,7 +288,7 @@ T_effect = T_base × M_difficulty_duration
 ### 1. 伤害计算
 
 ```
-D_final = D_base × M_difficulty × M_status
+D_final = D_base × M_difficulty × M_damage_status
 HP_new = max(0, HP_current - D_final)
 ```
 
@@ -297,14 +297,14 @@ HP_new = max(0, HP_current - D_final)
 | D_final | float | 0–100 | 最终伤害值 |
 | D_base | float | 10–50 | 基础伤害值 |
 | M_difficulty | float | 0.5–1.5 | 难度倍率 |
-| M_status | float | 0.8–1.5 | 状态效果倍率 |
+| M_damage_status | float | 0.8–1.5 | 状态效果倍率 |
 | HP_current | float | 0–100 | 当前生命值 |
 | HP_new | float | 0–100 | 受伤后生命值 |
 
 **输出范围**：HP_new 被 clamp 到 [0, 100]。
 
 **Worked Example**：
-- 玩家 HP = 80，中毒状态（M_status = 1.2），默认难度
+- 玩家 HP = 80，中毒状态（M_damage_status = 1.2），默认难度
 - 被追猎者攻击（D_base = 45）
 - D_final = 45 × 1.0 × 1.2 = 54
 - HP_new = max(0, 80 - 54) = 26 → 进入倒地状态
@@ -312,15 +312,17 @@ HP_new = max(0, HP_current - D_final)
 ### 2. 坠落伤害
 
 ```
-D_fall = 0                           if height < 2m
-D_fall = (height - 2) × 15           if 2m ≤ height ≤ 5m
-D_fall = 45 + (height - 5) × 25      if height > 5m
+D_fall_raw = 0                       if height < 2m
+D_fall_raw = (height - 2) × 15       if 2m ≤ height ≤ 5m
+D_fall_raw = 45 + (height - 5) × 25  if height > 5m
+D_fall = clamp(D_fall_raw, 0, 50)    // 最终坠落伤害，上限 50
 ```
 
 | 符号 | 类型 | 范围 | 描述 |
 |------|------|------|------|
 | height | float | 0–20 | 跌落高度（米） |
-| D_fall | float | 0–50 | 坠落伤害（clamp 到 50） |
+| D_fall_raw | float | 0–∞ | 计算原始值 |
+| D_fall | float | 0–50 | 坠落伤害（显式 clamp 到 50） |
 
 **Worked Example**：
 - 从 4 米高处跌落：D_fall = (4 - 2) × 15 = 30
@@ -329,19 +331,19 @@ D_fall = 45 + (height - 5) × 25      if height > 5m
 ### 3. 状态效果减速
 
 ```
-Speed_actual = Speed_base × M_status
-M_status = max(M_effect1, M_effect2, ..., M_effectN)
+Speed_actual = Speed_base × M_speed_status
+M_speed_status = max(M_effect1, M_effect2, ..., M_effectN)
 ```
 
 | 符号 | 类型 | 范围 | 描述 |
 |------|------|------|------|
 | Speed_actual | float | 0–5.5 | 实际移动速度 (m/s) |
 | Speed_base | float | 0–5.5 | 基础移动速度（来自玩家控制器） |
-| M_status | float | 0.7–1.0 | 状态效果减速倍率 |
+| M_speed_status | float | 0.7–1.0 | 状态效果减速倍率 |
 
 **Worked Example**：
 - 玩家同时中毒（M=0.85）和扭伤（M=0.70）
-- M_status = max(0.85, 0.70) = 0.85
+- M_speed_status = max(0.85, 0.70) = 0.85
 - 行走速度：3.5 × 0.85 = 2.975 m/s
 
 ### 4. 倒地计时器
@@ -375,7 +377,7 @@ State_after_rescue = Injured
 | # | 边界情况 | 触发条件 | 处理策略 |
 |---|---------|---------|---------|
 | 1 | **多人同时倒地** | 多名队友同时 HP < 33 | 每个倒地者独立计时，队友需要选择救援顺序。优先级：距离最近 > 倒地时间最长 |
-| 2 | **最后一人倒地** | 所有 4 名玩家同时倒地或死亡 | 立即触发 Game Over，不等待倒地计时器。所有玩家变为幽灵观察者 |
+| 2 | **最后一人倒地** | 所有 4 名玩家同时倒地或死亡 | 4 人全部 Downed 时，等待 30 秒倒地计时器到期后再触发 Game Over（不立即触发）。倒地期间队友仍有机会被救援。如果 30 秒内无人被救起，则所有玩家变为幽灵观察者，触发 Game Over |
 | 3 | **倒地期间受到伤害** | 倒地状态下被实体攻击 | 直接死亡（HP = 0），跳过倒地计时器。倒地者应该被保护而非二次惩罚 |
 | 4 | **治疗被打断** | 使用物品期间受到伤害 | 取消治疗，物品消耗（不返还），回到正常状态 |
 | 5 | **状态效果过期** | 中毒/流血持续时间结束 | 自动移除效果，恢复移动速度，停止视觉/音频反馈 |

@@ -290,7 +290,7 @@ showSimplified = (distance ≤ signageDetectRange) && hasLineOfSight
 ### 2. 简化信息文字大小
 
 ```
-fontSize = baseFontSize × (referenceDistance / distance).Clamp(0.5, 1.5)
+fontSize = baseFontSize × Clamp(referenceDistance / distance, 0.5, 1.5)
 ```
 
 | 符号 | 类型 | 范围 | 描述 |
@@ -336,7 +336,7 @@ panelScale = baseScale × (distance / referenceDistance).Clamp(0.7, 1.3)
 | 2 | **异常状态下无异常数据** | SignageData 的 abnormal 字段全部为 null | 应用默认视觉扭曲（GlitchFlicker），但文本保持正常。玩家看到"设备故障"但内容不变 |
 | 3 | **玩家快速进出感知范围** | 玩家快速跑过告示牌，感知范围停留 < 0.3s | 简化信息显示延迟 0.2s，防止频繁闪烁。如果 0.2s 内离开，不触发显示 |
 | 4 | **多个告示牌重叠感知范围** | 玩家同时处于多个告示牌的感知范围内 | 所有简化信息同时显示。如果视觉重叠，按距离排序，最近的优先渲染在最上层 |
-| 5 | **完整面板打开时异常切换触发** | 玩家正在查看完整信息，异常切换发生 | 面板内容实时更新（切换期间不暂停游戏）。切换过渡动画期间（1-3秒）面板显示加载状态（轻微闪烁） |
+| 5 | **完整面板打开时异常切换触发** | 玩家正在查看完整信息，异常切换发生 | 面板内容实时更新（切换期间不暂停游戏）。过渡期间面板显示加载状态（轻微闪烁），alpha 在 0.5-1.0 之间脉动，频率 2Hz |
 | 6 | **玩家背对告示牌时进入感知范围** | 玩家倒退进入范围 | 简化信息仍然显示（Billboard 效果会转向玩家）。这是有意的——玩家可能通过余光注意到 |
 | 7 | **告示牌被物理遮挡** | 玩家与告示牌之间有墙壁/障碍物 | hasLineOfSight = false，简化信息不显示。射线检测从玩家相机到告示牌位置 |
 | 8 | **完整面板与世界物体穿插** | 面板展开时与附近的墙壁/柱子重叠 | 面板使用 World Space Canvas，设置适当的渲染队列。轻微穿插可接受（玩家可以通过移动避开） |
@@ -354,12 +354,16 @@ panelScale = baseScale × (distance / referenceDistance).Clamp(0.7, 1.3)
 | 站点数据 #14 | 告示牌 SignageData 配置 | `StationData.signageData[]` |
 | 玩家状态 #12 | 玩家位置（用于距离计算） | `PlayerController.transform.position` |
 
+> 上游依赖补充说明：站点数据 #14 提供告示牌的 ScriptableObject 配置数据（内容、类型、异常版本），玩家状态 #12 提供玩家位置用于距离判定和 Billboard 效果。
+
 ### 下游依赖（本系统被依赖）
 
 | 系统 | 依赖内容 | 事件/接口 |
 |------|---------|----------|
 | 异常检测 #1 | 告示牌作为可检测异常 | 告示牌内容变化可被异常检测系统识别 |
 | 恐怖导演 #21 | 告示牌异常状态作为恐怖事件触发 | `SignageEvents.AnomalyDetected`（玩家发现告示牌异常时） |
+
+> 下游依赖补充说明：异常检测 #1 可将告示牌内容变化作为环境异常信号，恐怖导演 #21 根据告示牌异常触发恐怖事件（如玩家发现站名变化时提升紧张度）。
 
 ### 接口契约
 
@@ -422,6 +426,8 @@ GameEvents.StationUnloaded    // 站点卸载，清理告示牌
 | `anomalyDistortionBase` | float | 0.3 | 0.0–1.0 | 异常状态下基础扭曲强度 |
 | `anomalyDistortionRamp` | float | 30 s | 10–60 | 扭曲强度从 0 到最大值的时间（与异常强度同步） |
 | `glitchFlickerFrequency` | float | 2.0 Hz | 0.5–5.0 | GlitchFlicker 类型的闪烁频率 |
+| `proximityGlowRange` | float | 3.0–5.0 m | 2.0–8.0 | 接近提示：告示牌图标微微发光的触发距离范围 |
+| `proximityGlowIntensity` | float | 0.3 | 0.1–0.6 | 接近提示发光强度。太低→看不出；太高→过于明显 |
 | `enableLineOfSight` | bool | true | — | 是否检查视线遮挡。false→隔墙也能看到简化信息 |
 | `panelRenderQueue` | int | 3000 | 2000–4000 | World Space Canvas 渲染队列。调整穿插问题 |
 

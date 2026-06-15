@@ -501,8 +501,11 @@ SpawnCount = Random.Range(minCount, maxCount + 1)
 
 **修正公式**：
 
+> **注意**：钥匙卡和规则碎片不受难度倍率影响，始终按基础概率生成（`isGuaranteed = true` 标志）。
+
 ```
-AdjustedProbability = spawnProbability × difficultyMultiplier
+AdjustedProbability = spawnProbability × difficultyMultiplier  (if !isGuaranteed)
+AdjustedProbability = spawnProbability                         (if isGuaranteed)
 ```
 
 | 符号 | 类型 | 范围 | 描述 |
@@ -535,7 +538,7 @@ AdjustedProbability = spawnProbability × difficultyMultiplier
 **真出口数量公式**：
 
 ```
-TrueExitCount = Round(exitCount × exitReliability)
+TrueExitCount = Mathf.RoundToInt(exitCount × exitReliability)  // 四舍五入，保证至少 1 个出口
 FalseExitCount = exitCount - TrueExitCount
 ```
 

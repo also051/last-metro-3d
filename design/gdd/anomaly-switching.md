@@ -278,7 +278,8 @@ isFalseAnomaly = hasFalseAnomaly && (Random.Range(0f, 1f) < falseAnomalyProbabil
 ```
 
 - 假异常在 Normal 状态下独立于真异常触发
-- 假异常触发时间 = 真异常触发时间的 30%-70%（在真异常之前出现，制造混淆）
+- 假异常触发时间保证在真异常之前：`T_false = Random.Range(anomalyTriggerMinTime × 0.3, T_trigger × 0.8)`，其中 T_trigger 是预计算的真异常触发时间。这保证假异常在真异常的 80% 时间窗口之前出现
+- 如果预计算的 T_false 超过 T_trigger（极端随机情况），假异常被跳过
 - 每局最多触发 1 次假异常
 
 ### 3. 过渡时长
@@ -347,8 +348,12 @@ anomalyIntensity = (timeSinceSwitch / anomalyDurationScale).Clamp(0, 1)
 ```csharp
 public interface IAnomalySwitching
 {
-    // 查询当前站点异常状态
+    // 查询当前站点异常状态（按站点 ID 查询）
     AnomalyState GetCurrentState(string stationId);
+
+    // 查询当前站点异常状态（无参重载，返回当前已加载站点的状态）
+    // 供恐怖导演、理智系统等在单站点上下文中直接调用
+    AnomalyState GetCurrentState();
 
     // 查询当前异常强度 (0-1)
     float GetAnomalyIntensity(string stationId);

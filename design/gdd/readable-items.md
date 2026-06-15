@@ -169,6 +169,7 @@ public class ReadableItemState
     public float firstReadTime;             // 首次阅读时间（游戏内时间戳）
     public int readCount;                   // 阅读次数
     public bool hasNoticedChange;           // 是否注意到异常变化（玩家再次阅读时发现内容不同）
+    public string lastReadContent;          // 上次阅读的内容摘要（用于变化发现判定）
 }
 ```
 
@@ -539,7 +540,7 @@ void OnInteractCancel(PlayerController player);  // 关闭 UI
 | 旋钮 | 类型 | 默认值 | 范围 | 影响 |
 |------|------|--------|------|------|
 | `readableInteractionRange` | float | 2.5 m | 1.5–4.0 | 可读物品的交互检测距离。与交互系统默认值一致，可单独覆盖 |
-| `recordingPropagationDistance` | float | 15 m | 8–30 | 录音设备音频传播距离（米）。太近→只有贴脸的人能听到；太远→录音打破信息不对称的范围太大 |
+| `recordingPropagationDistance` | float | 15 m | 8–30 | 录音设备音频传播距离（米）。录音传播距离（15m）独立于语音接近聊天的距离衰减模型，使用固定范围。太近→只有贴脸的人能听到；太远→录音打破信息不对称的范围太大 |
 | `recordingPlayOnInteract` | bool | true | — | 录音是否在交互开始时自动播放。false = 需要额外按键播放 |
 | `changeDetectionDelay` | float | 0.5 s | 0–2.0 | 内容变化发现的反馈延迟（秒）。0 = 立即反馈；>0 = 延迟反馈，制造"不确定是否看错了"的感觉 |
 | `changeDetectionVisualIntensity` | float | 0.3 | 0–1.0 | 变化发现时的视觉反馈强度。太高→太明显，降低偏执感；太低→玩家注意不到 |

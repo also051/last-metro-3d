@@ -13,6 +13,8 @@
 
 ## 玩家体验
 
+**玩家幻想**：你打开游戏，地铁站台的全景在屏幕上展开。远处传来列车的隆隆声，荧光灯微微闪烁。你点击"创建房间"，邀请好友——在踏入黑暗之前，这是最后的安全时刻。
+
 **情感锚点**：主菜单不是"等待区"，而是地铁旅程的起点。玩家看到的是一张泛黄的地铁线路图，站点名称缓缓亮起，背景传来远处列车驶过的低频轰鸣。每一条线路代表一种游戏模式（未来扩展），当前只有一条线路亮着——通往未知的末班车。
 
 **核心时刻**：
@@ -101,6 +103,7 @@ SettingsScreen (设置面板)
 | 音效音量 | Slider | 85 | 0–100 | 环境音效、交互音效 |
 | 语音音量 | Slider | 90 | 0–100 | 队友语音聊天音量 |
 | 语音聊天 | Toggle | ON | ON/OFF | 启用/禁用语音聊天 |
+| 语音聊天模式 | Dropdown | Push-to-Talk | Push-to-Talk / Open Mic | Push-to-Talk 需按住按键说话；Open Mic 始终采集麦克风 |
 | 字幕 | Toggle | ON | ON/OFF | 显示对话字幕 |
 
 #### 视频设置
@@ -191,7 +194,7 @@ SettingsScreen (设置面板)
 |---|---------|---------|---------|
 | 1 | **暂停期间多次按 ESC** | 玩家在 PauseMenuScreen 显示时再次按 ESC | 第二次按键视为 Resume，触发 `RequestResume` |
 | 2 | **设置面板打开时返回主菜单** | 在 PauseMenuScreen 打开 Settings，然后网络断开导致强制回到 MainMenu | 关闭所有菜单面板，显示 MainMenuScreen，设置未保存的更改被丢弃 |
-| 3 | **分辨率/全屏模式更改失败** | Apply 后系统不支持选定的分辨率 | 10 秒倒计时确认，超时自动回滚到之前的设置 |
+| 3 | **分辨率/全屏模式更改失败** | Apply 后系统不支持选定的分辨率 | 10 秒倒计时确认，超时自动回滚到之前的设置。倒计时期间禁用其他视频设置修改 |
 | 4 | **按键绑定冲突** | 玩家将两个操作绑定到同一个按键 | 后绑定的操作覆盖前一个，前一个操作显示为"未绑定"并高亮提示 |
 | 5 | **手柄与键鼠输入切换** | 游戏过程中拔插手柄 | 输入提示图标自动切换（键盘图标 ↔ 手柄图标），不中断当前操作 |
 | 6 | **设置文件损坏** | 本地 JSON 文件被篡改或损坏 | 加载失败时使用默认值，显示提示"设置已重置为默认值" |
@@ -214,7 +217,7 @@ SettingsScreen (设置面板)
 |------|---------|------|
 | 大厅系统 (19) | 软依赖 | 主菜单"开始游戏"按钮触发大厅流程（Phase 2） |
 | 存档系统 (25) | 软依赖 | 设置数据的持久化读写 |
-| 音频管理 (20) | 软依赖 | 菜单 BGM 播放、音效反馈 |
+| 音频管理 (20) | 硬依赖 | 菜单 BGM 播放、音效反馈（菜单音效是核心体验的一部分，缺失时菜单体验不完整） |
 | Steam集成 (33) | 软依赖 | Steam Deck UI 适配（Phase 2） |
 
 ### 接口契约
@@ -404,29 +407,20 @@ public enum SettingsMode
 
 ## 验收标准
 
-**GIVEN** 游戏启动 **WHEN** GameManager 初始化完成并进入 MainMenu 状态 **THEN** MainMenuScreen 显示，线路图动画播放，菜单 BGM 开始
-
-**GIVEN** MainMenuScreen 显示 **WHEN** 点击"开始游戏" **THEN** 发布 `RequestPlay` 事件，菜单过渡动画播放，MainMenuScreen 隐藏
-
-**GIVEN** MainMenuScreen 显示 **WHEN** 点击"设置" **THEN** SettingsScreen 以 MainMenu 模式打开，音频标签页默认选中
-
-**GIVEN** MainMenuScreen 显示 **WHEN** 点击"退出" **THEN** 显示确认弹窗，确认后发布 `RequestQuit` 事件
-
-**GIVEN** 游戏 Playing 状态 **WHEN** 玩家按 ESC **THEN** 发布 `RequestPause` 事件，PauseMenuScreen 显示，游戏画面冻结并叠加半透明遮罩
-
-**GIVEN** PauseMenuScreen 显示 **WHEN** 再次按 ESC **THEN** 视为"继续游戏"，发布 `RequestResume` 事件，PauseMenuScreen 隐藏
-
-**GIVEN** PauseMenuScreen 显示 **WHEN** 点击"返回主菜单" **THEN** 显示确认弹窗"确定返回主菜单？当前进度将丢失"，确认后发布 `RequestMainMenu` 事件
-
-**GIVEN** SettingsScreen 显示 **WHEN** 修改音频滑块 **THEN** 音量立即生效，无需点击"应用"
-
-**GIVEN** SettingsScreen 显示 **WHEN** 修改分辨率并点击"应用" **THEN** 分辨率更改，10 秒倒计时确认弹窗出现，超时自动回滚
-
-**GIVEN** SettingsScreen 显示（从 PauseMenu 打开） **WHEN** 点击"返回" **THEN** SettingsScreen 关闭，PauseMenuScreen 重新显示
-
-**GIVEN** 设置文件损坏 **WHEN** 游戏启动加载设置 **THEN** 使用默认值，显示提示"设置已重置为默认值"
-
-**GIVEN** GameOver 后返回 MainMenu **WHEN** 触发 10% 概率彩蛋 **THEN** 线路图出现轻微异常（多一条线路/站点乱码），不阻塞任何功能
+| # | GIVEN | WHEN | THEN | 验证方法 |
+|---|-------|------|------|---------|
+| AC-1 | 游戏启动 | GameManager 初始化完成并进入 MainMenu 状态 | MainMenuScreen 显示，线路图动画播放，菜单 BGM 开始 | 手动测试 |
+| AC-2 | MainMenuScreen 显示 | 点击"开始游戏" | 发布 `RequestPlay` 事件，菜单过渡动画播放，MainMenuScreen 隐藏 | 自动化测试 |
+| AC-3 | MainMenuScreen 显示 | 点击"设置" | SettingsScreen 以 MainMenu 模式打开，音频标签页默认选中 | 手动测试 |
+| AC-4 | MainMenuScreen 显示 | 点击"退出" | 显示确认弹窗，确认后发布 `RequestQuit` 事件 | 手动测试 |
+| AC-5 | 游戏 Playing 状态 | 玩家按 ESC | 发布 `RequestPause` 事件，PauseMenuScreen 显示，游戏画面冻结并叠加半透明遮罩 | 自动化测试 |
+| AC-6 | PauseMenuScreen 显示 | 再次按 ESC | 视为"继续游戏"，发布 `RequestResume` 事件，PauseMenuScreen 隐藏 | 自动化测试 |
+| AC-7 | PauseMenuScreen 显示 | 点击"返回主菜单" | 显示确认弹窗"确定返回主菜单？当前进度将丢失"，确认后发布 `RequestMainMenu` 事件 | 手动测试 |
+| AC-8 | SettingsScreen 显示 | 修改音频滑块 | 音量立即生效，无需点击"应用" | 手动测试 |
+| AC-9 | SettingsScreen 显示 | 修改分辨率并点击"应用" | 分辨率更改，10 秒倒计时确认弹窗出现，超时自动回滚 | 手动测试 |
+| AC-10 | SettingsScreen 显示（从 PauseMenu 打开） | 点击"返回" | SettingsScreen 关闭，PauseMenuScreen 重新显示 | 手动测试 |
+| AC-11 | 设置文件损坏 | 游戏启动加载设置 | 使用默认值，显示提示"设置已重置为默认值" | 自动化测试 |
+| AC-12 | GameOver 后返回 MainMenu | 触发 10% 概率彩蛋 | 线路图出现轻微异常（多一条线路/站点乱码），不阻塞任何功能 | 手动测试 |
 
 ## 开放问题
 

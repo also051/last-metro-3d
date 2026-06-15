@@ -200,7 +200,7 @@ T_station = T_base + T_exploration × N_players_factor + T_countdown
 | T_station | float | 10-20 min | 单站总时长 |
 | T_base | float | 3-5 min | 固定开销（到站动画、广播、规则阅读） |
 | T_exploration | float | 7-12 min | 探索阶段基准时长 |
-| N_players_factor | float | 0.8-1.2 | 玩家数量调整因子（1人=0.8, 2人=0.9, 3人=1.0, 4人=1.1） |
+| N_players_factor | float | 0.8-1.2 | 玩家数量调整因子（1人=0.8, 2人=0.9, 3人=1.0, 4人=1.1）。仅支持整数玩家数（1-4），不支持小数。使用 `Mathf.RoundToInt(Mathf.Clamp(playerCount, 1, 4))` |
 | T_countdown | float | 0-3 min | 倒计时时长（教学站为 0） |
 
 **输出范围**：单站 10-20 分钟，5 站合计 50-80 分钟。

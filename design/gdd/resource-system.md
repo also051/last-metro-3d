@@ -310,6 +310,13 @@ public interface IResourceSystem
     /// 获取已收集的地图碎片数量。
     /// </summary>
     int GetCollectedMapFragmentCount(string stationId);
+
+    // === 资源稀缺度（恐怖导演 #21 依赖） ===
+    /// <summary>
+    /// 获取当前资源稀缺度（0.0 = 充足，1.0 = 极度稀缺）。
+    /// 基于剩余物品总量与预期总量的比值计算。
+    /// </summary>
+    float GetResourceScarcity();
 }
 ```
 
@@ -409,6 +416,8 @@ public static class ResourceEvents
     public static event Action WalkieTalkieActivated;
     // 对讲机电量耗尽
     public static event Action WalkieTalkieDepleted;
+    // 电池使用成功（手电筒系统 #34 依赖此事件）
+    public static event Action<ItemUsedSuccessData> BatteryUsed;
 }
 
 public struct ItemUsedSuccessData
@@ -597,6 +606,8 @@ AdjustedSpawnCount = BaseSpawnCount × DifficultySpawnMultiplier
 
 **生成点数量修正**：
 
+> **注**：生成点数量修正统一从 DifficultyManager.ResourceSpawnMultiplier 获取，本表仅用于物品权重修正。表中数值为参考值，实际运行时由难度管理器统一调度，避免多处维护导致不一致。
+
 | 难度 | 修正系数 |
 |------|---------|
 | Tutorial | 1.2 |
@@ -661,14 +672,9 @@ public interface IBatteryConsumer
     void AddBattery(float amount);
 }
 
-// 资源系统向理智系统提供的接口
-public interface ISanityRestorer
-{
-    /// <summary>
-    /// 恢复理智值。由资源系统在镇定剂使用时调用。
-    /// </summary>
-    void ApplySanityChange(float amount, SanityChangeReason reason);
-}
+// 资源系统向理智系统提供的接口（直接使用理智系统 #6 的 ISanitySystem）
+// ISanitySystem.ApplySanityChange(float amount, SanityChangeReason reason)
+// 不再定义 ISanityRestorer，避免接口重复
 
 // 资源系统向语音系统提供的接口
 public interface IWalkieTalkieOverride
@@ -676,6 +682,20 @@ public interface IWalkieTalkieOverride
     /// <summary>
     /// 设置语音覆盖模式（对讲机远程通讯）。
     /// </summary>
+    void SetOverrideMode(VoiceOverrideMode mode, float duration);
+}
+
+// 语音接近聊天系统接口扩展（对讲机覆盖模式）
+public interface IVoiceProximityChat
+{
+    // ... 现有接口 ...
+
+    /// <summary>
+    /// 设置语音覆盖模式，用于对讲机远程通讯。
+    /// 覆盖模式下跳过距离衰减计算，持续 duration 秒后自动恢复。
+    /// </summary>
+    /// <param name="mode">覆盖模式类型</param>
+    /// <param name="duration">覆盖持续时间（秒）</param>
     void SetOverrideMode(VoiceOverrideMode mode, float duration);
 }
 
@@ -792,7 +812,7 @@ public interface IMapRevealer
 | Q5 | 地图碎片是否应该显示隐藏物品位置？ | A) 仅显示区域布局；B) 显示区域布局 + 隐藏物品位置 | A — 仅显示布局保持探索价值。物品位置应该通过探索发现 |
 | Q6 | 规则碎片收集进度是否应该跨站保留？ | A) 不跨站，每站独立；B) 跨站保留，收集够一定数量解锁全局奖励 | A — 每站独立更符合 Roguelike 单局设计。跨站保留属于 Meta 进度，Phase 3 考虑 |
 | Q7 | 使用物品时是否应该有"使用确认"弹窗？ | A) 无确认，右键直接使用；B) 高价值物品（钥匙卡、对讲机）需确认 | A — 恐怖游戏中弹窗打断节奏。误操作的后果是玩家应承担的风险 |
-| Q8 | 资源系统是否应该支持"快速使用"——不选中直接使用背包中第一个指定物品？ | A) 不支持，必须先选中再使用；B) 支持快捷键（如按 B 直接使用第一个电池） | B — 快捷键减少操作步骤，但仅限消耗品（电池、镇定剂），钥匙卡和碎片不支持 |
+| Q8 | 资源系统是否应该支持"快速使用"——不选中直接使用背包中第一个指定物品？ | A) 不支持，必须先选中再使用；B) 支持快捷键（如按 B 直接使用第一个电池） | B — 快捷键减少操作步骤，但仅限消耗品（电池、镇定剂），钥匙卡和碎片不支持。支持快捷键 1-6 直接选中并使用（按两下数字键：第一下选中，第二下使用） |
 
 ---
 
