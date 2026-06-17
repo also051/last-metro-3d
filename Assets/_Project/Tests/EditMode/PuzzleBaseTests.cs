@@ -470,5 +470,273 @@ namespace LastMetro.Tests
 
             // Note: attempts counter doesn't reset — that's by design
         }
+
+        // ====================================================================
+        // SequencePuzzle tests
+        // ====================================================================
+
+        [Test]
+        public void Sequence_CorrectOrder_Solves()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "step_a", "step_b", "step_c" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.PerformStep(1, "step_a"));
+            Assert.IsFalse(puzzle.PerformStep(1, "step_b"));
+            Assert.IsTrue(puzzle.PerformStep(1, "step_c"));
+            Assert.IsTrue(puzzle.IsSolved);
+        }
+
+        [Test]
+        public void Sequence_WrongOrder_ResetsProgress()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "step_a", "step_b", "step_c" }, resetOnWrong: true);
+            puzzle.Activate();
+
+            puzzle.PerformStep(1, "step_a");
+            Assert.AreEqual(1, puzzle.CurrentStep);
+
+            puzzle.PerformStep(1, "wrong");
+            Assert.AreEqual(0, puzzle.CurrentStep);
+        }
+
+        [Test]
+        public void Sequence_WrongOrder_NoReset_PreservesProgress()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "step_a", "step_b", "step_c" }, resetOnWrong: false);
+            puzzle.Activate();
+
+            puzzle.PerformStep(1, "step_a");
+            Assert.AreEqual(1, puzzle.CurrentStep);
+
+            puzzle.PerformStep(1, "wrong");
+            Assert.AreEqual(1, puzzle.CurrentStep); // Not reset
+        }
+
+        [Test]
+        public void Sequence_StepCount_Tracked()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "a", "b", "c", "d" });
+            Assert.AreEqual(4, puzzle.StepCount);
+        }
+
+        [Test]
+        public void Sequence_ExpectedNextStep_ReturnsCorrect()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            Assert.AreEqual("a", puzzle.ExpectedNextStep);
+            puzzle.PerformStep(1, "a");
+            Assert.AreEqual("b", puzzle.ExpectedNextStep);
+            puzzle.PerformStep(1, "b");
+            Assert.AreEqual("c", puzzle.ExpectedNextStep);
+        }
+
+        [Test]
+        public void Sequence_Progress_TrackedCorrectly()
+        {
+            PuzzleProgressEvent lastProgress = default;
+            EventBus.Subscribe<PuzzleProgressEvent>(evt => lastProgress = evt);
+
+            var puzzle = new SequencePuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            puzzle.PerformStep(1, "a");
+            Assert.AreEqual(1f / 3f, lastProgress.Progress, 0.01f);
+
+            puzzle.PerformStep(1, "b");
+            Assert.AreEqual(2f / 3f, lastProgress.Progress, 0.01f);
+
+            puzzle.PerformStep(1, "c");
+            Assert.AreEqual(1f, lastProgress.Progress, 0.01f);
+        }
+
+        [Test]
+        public void Sequence_Type_ReturnsSequence()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "a" });
+            Assert.AreEqual(PuzzleType.Sequence, puzzle.Type);
+        }
+
+        [Test]
+        public void Sequence_TrySolve_DelegatesToPerformStep()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "a", "b" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.TrySolve(1, "a"));
+            Assert.IsTrue(puzzle.TrySolve(1, "b"));
+            Assert.IsTrue(puzzle.IsSolved);
+        }
+
+        [Test]
+        public void Sequence_SingleStep_SolvesImmediately()
+        {
+            var puzzle = new SequencePuzzle(0, 1, new[] { "only_step" });
+            puzzle.Activate();
+
+            Assert.IsTrue(puzzle.PerformStep(1, "only_step"));
+            Assert.IsTrue(puzzle.IsSolved);
+        }
+
+        // ====================================================================
+        // EnvironmentalPuzzle tests
+        // ====================================================================
+
+        [Test]
+        public void Environmental_AllTargets_Solves()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "lever_a", "lever_b", "lever_c" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.ActivateTarget(1, "lever_a"));
+            Assert.IsFalse(puzzle.ActivateTarget(1, "lever_b"));
+            Assert.IsTrue(puzzle.ActivateTarget(1, "lever_c"));
+            Assert.IsTrue(puzzle.IsSolved);
+        }
+
+        [Test]
+        public void Environmental_OrderDoesNotMatter()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            // Reverse order still works
+            puzzle.ActivateTarget(1, "c");
+            puzzle.ActivateTarget(1, "b");
+            Assert.IsTrue(puzzle.ActivateTarget(1, "a"));
+        }
+
+        [Test]
+        public void Environmental_WrongTarget_Ignored()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "lever_a" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.ActivateTarget(1, "wrong_target"));
+            Assert.AreEqual(0, puzzle.ActivatedCount);
+        }
+
+        [Test]
+        public void Environmental_DuplicateTarget_Ignored()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b" });
+            puzzle.Activate();
+
+            puzzle.ActivateTarget(1, "a");
+            Assert.IsFalse(puzzle.ActivateTarget(1, "a")); // duplicate
+            Assert.AreEqual(1, puzzle.ActivatedCount);
+        }
+
+        [Test]
+        public void Environmental_TargetCount_Tracked()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c", "d" });
+            Assert.AreEqual(4, puzzle.TargetCount);
+        }
+
+        [Test]
+        public void Environmental_ActivatedCount_Tracked()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            Assert.AreEqual(0, puzzle.ActivatedCount);
+            puzzle.ActivateTarget(1, "a");
+            Assert.AreEqual(1, puzzle.ActivatedCount);
+            puzzle.ActivateTarget(1, "b");
+            Assert.AreEqual(2, puzzle.ActivatedCount);
+        }
+
+        [Test]
+        public void Environmental_IsTargetActivated_Works()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.IsTargetActivated("a"));
+            puzzle.ActivateTarget(1, "a");
+            Assert.IsTrue(puzzle.IsTargetActivated("a"));
+            Assert.IsFalse(puzzle.IsTargetActivated("b"));
+        }
+
+        [Test]
+        public void Environmental_Hints_Works()
+        {
+            var hints = new Dictionary<string, string>
+            {
+                { "lever_a", "在角落里" },
+                { "lever_b", "在天花板上" }
+            };
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "lever_a", "lever_b" }, hints);
+
+            Assert.AreEqual("在角落里", puzzle.GetHint("lever_a"));
+            Assert.AreEqual("在天花板上", puzzle.GetHint("lever_b"));
+            Assert.IsNull(puzzle.GetHint("nonexistent"));
+        }
+
+        [Test]
+        public void Environmental_Progress_TrackedCorrectly()
+        {
+            PuzzleProgressEvent lastProgress = default;
+            EventBus.Subscribe<PuzzleProgressEvent>(evt => lastProgress = evt);
+
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            puzzle.ActivateTarget(1, "a");
+            Assert.AreEqual(1f / 3f, lastProgress.Progress, 0.01f);
+
+            puzzle.ActivateTarget(1, "b");
+            Assert.AreEqual(2f / 3f, lastProgress.Progress, 0.01f);
+
+            puzzle.ActivateTarget(1, "c");
+            Assert.AreEqual(1f, lastProgress.Progress, 0.01f);
+        }
+
+        [Test]
+        public void Environmental_Type_ReturnsEnvironmental()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a" });
+            Assert.AreEqual(PuzzleType.Environmental, puzzle.Type);
+        }
+
+        [Test]
+        public void Environmental_TrySolve_DelegatesToActivateTarget()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b" });
+            puzzle.Activate();
+
+            Assert.IsFalse(puzzle.TrySolve(1, "a"));
+            Assert.IsTrue(puzzle.TrySolve(1, "b"));
+            Assert.IsTrue(puzzle.IsSolved);
+        }
+
+        [Test]
+        public void Environmental_RequiredTargets_ReturnsAll()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c" });
+            var targets = puzzle.RequiredTargets.ToList();
+            Assert.AreEqual(3, targets.Count);
+            Assert.Contains("a", targets);
+            Assert.Contains("b", targets);
+            Assert.Contains("c", targets);
+        }
+
+        [Test]
+        public void Environmental_ActivatedTargets_ReturnsActivated()
+        {
+            var puzzle = new EnvironmentalPuzzle(0, 1, new[] { "a", "b", "c" });
+            puzzle.Activate();
+
+            puzzle.ActivateTarget(1, "a");
+            puzzle.ActivateTarget(1, "c");
+
+            var activated = puzzle.ActivatedTargets.ToList();
+            Assert.AreEqual(2, activated.Count);
+            Assert.Contains("a", activated);
+            Assert.Contains("c", activated);
+        }
     }
 }

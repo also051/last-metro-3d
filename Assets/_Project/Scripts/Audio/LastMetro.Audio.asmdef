@@ -1,0 +1,17 @@
+{
+    "name": "LastMetro.Audio",
+    "rootNamespace": "LastMetro.Audio",
+    "references": [
+        "LastMetro.Foundation",
+        "LastMetro.Station"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

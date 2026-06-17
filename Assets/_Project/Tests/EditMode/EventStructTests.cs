@@ -31,7 +31,9 @@ namespace LastMetro.Tests
             typeof(SaveCompletedEvent),
             typeof(LoadCompletedEvent),
             typeof(StaminaChangedEvent),
-            typeof(StaminaExhaustedEvent)
+            typeof(StaminaExhaustedEvent),
+            typeof(InteractionStartedEvent),
+            typeof(InteractionCompletedEvent)
         };
 
         // ----------------------------------------------------------------

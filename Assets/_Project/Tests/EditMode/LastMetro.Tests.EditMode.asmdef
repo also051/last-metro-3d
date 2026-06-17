@@ -8,7 +8,11 @@
         "LastMetro.Entities",
         "LastMetro.Station",
         "LastMetro.Core",
-        "LastMetro.UI"
+        "LastMetro.UI",
+        "LastMetro.Audio",
+        "LastMetro.Network",
+        "LastMetro.Interaction",
+        "LastMetro.Visual"
     ],
     "includePlatforms": [
         "Editor"

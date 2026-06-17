@@ -265,8 +265,8 @@ namespace LastMetro.Tests
             _runtime.Initialize();
             _runtime.OnPlayerEnterRoom(1, 0);
 
-            RuleViolationEvent received = default;
-            EventBus.Subscribe<RuleViolationEvent>(evt => received = evt);
+            LastMetro.Station.RuleViolationEvent received = default;
+            EventBus.Subscribe<LastMetro.Station.RuleViolationEvent>(evt => received = evt);
 
             _runtime.ReportRuleViolation("test_rule", 1);
 
@@ -295,6 +295,140 @@ namespace LastMetro.Tests
             Assert.IsTrue(lastEvent.IsEntering);
             Assert.AreEqual(2, lastEvent.RoomId);
             Assert.AreEqual(2, _runtime.GetPlayerRoom(1));
+        }
+
+        // ================================================================
+        // Multi-Floor Tests
+        // ================================================================
+
+        private RoomTemplateRegistry CreateRegistry()
+        {
+            var registry = new RoomTemplateRegistry();
+            registry.Register(new RoomTemplate("corridor") { Type = RoomType.Corridor, Weight = 1f });
+            registry.Register(new RoomTemplate("platform") { Type = RoomType.Platform, Weight = 1f });
+            registry.Register(new RoomTemplate("exit") { Type = RoomType.Exit, Weight = 1f });
+            registry.Register(new RoomTemplate("service") { Type = RoomType.Service, Weight = 1f });
+            return registry;
+        }
+
+        private MultiFloorLayout GenerateMultiFloor(int seed = 42, int floors = 2)
+        {
+            var registry = CreateRegistry();
+            var generator = new FloorGenerator(registry);
+            var config = FloorGenerationConfig.Default;
+            config.Seed = seed;
+            config.FloorCount = floors;
+            config.RoomsPerFloorMin = 4;
+            config.RoomsPerFloorMax = 6;
+            return generator.Generate(config);
+        }
+
+        [Test]
+        public void InitializeMultiFloor_ValidLayout_SetsMultiFloor()
+        {
+            var multiFloor = GenerateMultiFloor();
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            Assert.IsTrue(runtime.IsMultiFloor);
+            Assert.IsNotNull(runtime.MultiFloorLayout);
+            Assert.AreEqual(0, runtime.CurrentFloor);
+        }
+
+        [Test]
+        public void InitializeMultiFloor_Null_Throws()
+        {
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            Assert.Throws<System.ArgumentNullException>(() =>
+                runtime.InitializeMultiFloor(null));
+        }
+
+        [Test]
+        public void InitializeMultiFloor_SetsLayout()
+        {
+            var multiFloor = GenerateMultiFloor();
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            Assert.IsNotNull(runtime.Layout);
+            Assert.Greater(runtime.Layout.RoomCount, 0);
+        }
+
+        [Test]
+        public void InitializeMultiFloor_InjectsAnomalies()
+        {
+            var multiFloor = GenerateMultiFloor();
+            var anomalies = new AnomalySystem(0.5f, seed: 42);
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            Assert.Greater(anomalies.Count, 0);
+        }
+
+        [Test]
+        public void InitializeMultiFloor_CreatesPuzzles()
+        {
+            var multiFloor = GenerateMultiFloor();
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            Assert.Greater(runtime.Puzzles.Count, 0);
+        }
+
+        [Test]
+        public void MoveToFloor_ValidFloor_ChangesFloor()
+        {
+            var multiFloor = GenerateMultiFloor(floors: 3);
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            runtime.MoveToFloor(1);
+            Assert.AreEqual(1, runtime.CurrentFloor);
+
+            runtime.MoveToFloor(2);
+            Assert.AreEqual(2, runtime.CurrentFloor);
+        }
+
+        [Test]
+        public void MoveToFloor_InvalidFloor_Throws()
+        {
+            var multiFloor = GenerateMultiFloor(floors: 2);
+            var runtime = new StationRuntime(_config,
+                new StationLayout(5, 5), _anomalies, _rules);
+
+            runtime.InitializeMultiFloor(multiFloor);
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                runtime.MoveToFloor(-1));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                runtime.MoveToFloor(5));
+        }
+
+        [Test]
+        public void MoveToFloor_NotMultiFloor_Throws()
+        {
+            Assert.Throws<System.InvalidOperationException>(() =>
+                _runtime.MoveToFloor(0));
+        }
+
+        [Test]
+        public void SingleFloorMode_IsMultiFloor_False()
+        {
+            Assert.IsFalse(_runtime.IsMultiFloor);
+            Assert.IsNull(_runtime.MultiFloorLayout);
+            Assert.AreEqual(0, _runtime.CurrentFloor);
         }
     }
 }

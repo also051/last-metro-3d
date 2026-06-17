@@ -1,0 +1,25 @@
+sprint: 10
+name: Post-Processing & Visual Effects
+goal: "构建后处理和视觉效果系统 — Volume管理、恐怖视觉效果、屏幕特效"
+duration: "5天"
+stories:
+  - id: VISUAL-001
+    title: "PostProcessManager — 后处理管理"
+    file: "production/epics/post-processing/story-001-postprocess-manager.md"
+    status: done
+    estimate: "2h"
+  - id: VISUAL-002
+    title: "TerrorVisualEffects — 恐怖视觉效果"
+    file: "production/epics/post-processing/story-002-terror-visuals.md"
+    status: done
+    estimate: "2h"
+  - id: VISUAL-003
+    title: "ScreenEffects — 屏幕特效"
+    file: "production/epics/post-processing/story-003-screen-effects.md"
+    status: done
+    estimate: "1.5h"
+  - id: VISUAL-004
+    title: "Integration + StationRuntime"
+    file: "production/epics/post-processing/story-004-visual-integration.md"
+    status: done
+    estimate: "1.5h"

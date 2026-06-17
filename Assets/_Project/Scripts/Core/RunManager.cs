@@ -237,6 +237,18 @@ namespace LastMetro.Core
             return true;
         }
 
+        /// <summary>
+        /// Force-reset to lobby from any state. Used by RunSession.Reset().
+        /// </summary>
+        public void ResetToLobby()
+        {
+            if (_phase != RunPhase.Lobby)
+            {
+                TransitionTo(RunPhase.Lobby);
+            }
+            _data.Reset();
+        }
+
         // ----------------------------------------------------------------
         // Data tracking (only during Playing phase)
         // ----------------------------------------------------------------

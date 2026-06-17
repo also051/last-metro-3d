@@ -1,0 +1,25 @@
+sprint: 11
+name: UI System
+goal: "构建 UI 系统 — HUD管理、菜单流程、对话系统"
+duration: "5天"
+stories:
+  - id: UI-001
+    title: "HUDManager — 战斗HUD"
+    file: "production/epics/ui-system/story-001-hud-manager.md"
+    status: done
+    estimate: "2h"
+  - id: UI-002
+    title: "MenuManager — 菜单流程"
+    file: "production/epics/ui-system/story-002-menu-manager.md"
+    status: done
+    estimate: "2h"
+  - id: UI-003
+    title: "DialogueSystem — 对话系统"
+    file: "production/epics/ui-system/story-003-dialogue-system.md"
+    status: done
+    estimate: "1.5h"
+  - id: UI-004
+    title: "UI Integration + StationRuntime"
+    file: "production/epics/ui-system/story-004-ui-integration.md"
+    status: done
+    estimate: "1.5h"

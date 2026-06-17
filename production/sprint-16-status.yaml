@@ -1,0 +1,19 @@
+sprint: 16
+title: 规则手册 (RuleBook + ViolationTracker)
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: RULE-001
+    title: RuleBook — 动态规则生成
+    status: done
+    tests_added: 20
+    files:
+      - Assets/_Project/Scripts/Station/RuleBook.cs
+
+  - id: RULE-002
+    title: RuleViolationTracker — 违规历史追踪
+    status: done
+    tests_added: 17
+    files:
+      - Assets/_Project/Scripts/Station/RuleBook.cs

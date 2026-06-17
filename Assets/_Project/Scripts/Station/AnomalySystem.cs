@@ -204,6 +204,39 @@ namespace LastMetro.Station
         }
 
         /// <summary>
+        /// Injects anomalies into a multi-floor layout using per-room anomaly chances.
+        /// Safe zones and start rooms are skipped (AnomalyChance = 0).
+        /// </summary>
+        public List<AnomalyInstance> InjectForMultiFloorLayout(MultiFloorLayout layout)
+        {
+            var injected = new List<AnomalyInstance>();
+            if (layout == null || _intensity <= 0f) return injected;
+
+            for (int f = 0; f < layout.Floors.Count; f++)
+            {
+                var floor = layout.Floors[f];
+                for (int i = 0; i < floor.Rooms.Count; i++)
+                {
+                    var room = floor.Rooms[i];
+                    if (room.AnomalyChance <= 0f) continue;
+                    if (room.Type == RoomType.Exit) continue;
+
+                    // Roll against per-room chance, scaled by global intensity
+                    float roll = (float)_rng.NextDouble();
+                    if (roll < room.AnomalyChance * _intensity)
+                    {
+                        var type = (AnomalyType)_rng.Next(0, System.Enum.GetValues(typeof(AnomalyType)).Length);
+                        var severity = RollSeverity();
+                        var anomaly = InjectAnomaly(type, severity, room.Id);
+                        injected.Add(anomaly);
+                    }
+                }
+            }
+
+            return injected;
+        }
+
+        /// <summary>
         /// Injects a specific anomaly.
         /// </summary>
         public AnomalyInstance InjectAnomaly(AnomalyType type, AnomalySeverity severity, int roomId)

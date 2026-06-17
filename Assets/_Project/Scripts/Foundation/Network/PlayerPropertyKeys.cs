@@ -31,7 +31,7 @@ namespace LastMetro.Network
         public const string Sanity = "san";
 
         /// <summary>Is alive (bool). Host sets for all players.</summary>
-        public const string IsAlive = "alive";
+        public const string IsAlive = "alv";
 
         /// <summary>Inventory slot IDs (int[]). Host sets for all players.</summary>
         public const string InventorySlots = "inv";

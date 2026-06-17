@@ -1,0 +1,13 @@
+sprint: 13
+title: 跨系统事件集成
+status: done
+started: 2026-06-15
+completed: 2026-06-15
+stories:
+  - id: INTEGRATION-001
+    title: StationEventBridge — 异常→恐怖→视觉 联动
+    status: done
+    tests_added: 13
+    files:
+      - Assets/_Project/Scripts/Core/StationEventBridge.cs
+      - Assets/_Project/Tests/EditMode/StationEventBridgeTests.cs

@@ -28,9 +28,9 @@ namespace LastMetro.Tests
             Assert.AreEqual("gs", RoomPropertyKeys.GameState);
             Assert.AreEqual("as", RoomPropertyKeys.AnomalyState);
             Assert.AreEqual("sid", RoomPropertyKeys.StationId);
-            Assert.AreEqual("diff", RoomPropertyKeys.Difficulty);
+            Assert.AreEqual("dff", RoomPropertyKeys.Difficulty);
             Assert.AreEqual("gst", RoomPropertyKeys.GameStartTime);
-            Assert.AreEqual("seed", RoomPropertyKeys.RunSeed);
+            Assert.AreEqual("sed", RoomPropertyKeys.RunSeed);
         }
 
         // ----------------------------------------------------------------
@@ -43,7 +43,7 @@ namespace LastMetro.Tests
             Assert.AreEqual("pn", PlayerPropertyKeys.PlayerName);
             Assert.AreEqual("rdy", PlayerPropertyKeys.IsReady);
             Assert.AreEqual("san", PlayerPropertyKeys.Sanity);
-            Assert.AreEqual("alive", PlayerPropertyKeys.IsAlive);
+            Assert.AreEqual("alv", PlayerPropertyKeys.IsAlive);
             Assert.AreEqual("inv", PlayerPropertyKeys.InventorySlots);
             Assert.AreEqual("rid", PlayerPropertyKeys.CurrentRoomId);
         }
@@ -166,8 +166,8 @@ namespace LastMetro.Tests
         public void NetworkRPCs_Has19Entries()
         {
             var rpcs = GetStringConstants(typeof(NetworkRPCs));
-            Assert.AreEqual(19, rpcs.Count,
-                $"NetworkRPCs should have 19 entries, found {rpcs.Count}");
+            Assert.AreEqual(22, rpcs.Count,
+                $"NetworkRPCs should have 22 entries, found {rpcs.Count}");
         }
 
         // ----------------------------------------------------------------

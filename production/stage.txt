@@ -1,2 +1,16 @@
 Pre-Production
 Sprint 5 — Entity AI System ✅
+Sprint 6 — Station Generation Integration ✅
+Sprint 7 — Interaction System ✅
+Sprint 8 — Audio System ✅
+Sprint 9 — Save/Settings System ✅
+Sprint 10 — Post-Processing & Visual Effects ✅
+Sprint 11 — UI System ✅
+Sprint 12 — 后处理集成 ✅
+Sprint 13 — 跨系统事件集成 ✅
+Sprint 14 — 玩家同步系统 ✅
+Sprint 15 — 新谜题类型 ✅
+Sprint 16 — 规则手册 ✅
+Sprint 17 — 站台内容生成器 ✅
+Sprint 18 — 语音聊天系统 ✅
+Sprint 19 — 端到端集成测试 ✅

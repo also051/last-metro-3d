@@ -1,0 +1,25 @@
+sprint: 6
+name: Station Generation Integration
+goal: "将多楼层生成器接入现有系统 — FloorGenerator测试、MultiFloorLayout适配、StationRuntime集成"
+duration: "5天"
+stories:
+  - id: STATION-001
+    title: "FloorGenerator + RoomTemplateRegistry Tests"
+    file: "production/epics/station-generation/story-001-generator-tests.md"
+    status: ready-for-dev
+    estimate: "2h"
+  - id: STATION-002
+    title: "MultiFloorLayout Adapter"
+    file: "production/epics/station-generation/story-002-multifloor-adapter.md"
+    status: ready-for-dev
+    estimate: "2h"
+  - id: STATION-003
+    title: "Multi-Floor System Integration"
+    file: "production/epics/station-generation/story-003-system-integration.md"
+    status: ready-for-dev
+    estimate: "3h"
+  - id: STATION-004
+    title: "StationRuntime Multi-Floor Wiring"
+    file: "production/epics/station-generation/story-004-runtime-wiring.md"
+    status: ready-for-dev
+    estimate: "2h"

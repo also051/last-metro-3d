@@ -2,7 +2,11 @@
     "name": "LastMetro.UI",
     "rootNamespace": "LastMetro.UI",
     "references": [
-        "LastMetro.Foundation"
+        "LastMetro.Foundation",
+        "LastMetro.Core",
+        "LastMetro.Station",
+        "LastMetro.Audio",
+        "LastMetro.Player"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

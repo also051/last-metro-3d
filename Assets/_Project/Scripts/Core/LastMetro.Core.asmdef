@@ -4,7 +4,11 @@
     "references": [
         "LastMetro.Foundation",
         "LastMetro.Station",
-        "LastMetro.Entities"
+        "LastMetro.Entities",
+        "LastMetro.Audio",
+        "LastMetro.Player",
+        "LastMetro.Interaction",
+        "LastMetro.Visual"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

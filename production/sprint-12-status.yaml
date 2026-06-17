@@ -1,0 +1,14 @@
+sprint: 12
+title: 后处理集成
+status: done
+started: 2026-06-15
+completed: 2026-06-15
+stories:
+  - id: VISUAL-005
+    title: PostProcessManager 集成到 StationRuntime
+    status: done
+    tests_added: 20
+    files:
+      - Assets/_Project/Scripts/Core/StationRuntime.cs
+      - Assets/_Project/Scripts/Core/LastMetro.Core.asmdef
+      - Assets/_Project/Tests/EditMode/VisualTests/StationVisualIntegrationTests.cs

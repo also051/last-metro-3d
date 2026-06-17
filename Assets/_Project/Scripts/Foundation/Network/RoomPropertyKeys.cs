@@ -27,12 +27,12 @@ namespace LastMetro.Network
         public const string StationId = "sid";
 
         /// <summary>Difficulty level (int).</summary>
-        public const string Difficulty = "diff";
+        public const string Difficulty = "dff";
 
         /// <summary>Game start ServerTimestamp (int). Used for timer restoration after host migration.</summary>
         public const string GameStartTime = "gst";
 
         /// <summary>Run random seed (int). Ensures deterministic station generation.</summary>
-        public const string RunSeed = "seed";
+        public const string RunSeed = "sed";
     }
 }

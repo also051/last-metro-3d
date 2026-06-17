@@ -1,0 +1,19 @@
+sprint: 15
+title: 新谜题类型 (Sequence + Environmental)
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: PUZZLE-001
+    title: SequencePuzzle — 顺序谜题
+    status: done
+    tests_added: 9
+    files:
+      - Assets/_Project/Scripts/Station/PuzzleBase.cs
+
+  - id: PUZZLE-002
+    title: EnvironmentalPuzzle — 环境谜题
+    status: done
+    tests_added: 13
+    files:
+      - Assets/_Project/Scripts/Station/PuzzleBase.cs

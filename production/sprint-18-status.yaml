@@ -1,0 +1,19 @@
+sprint: 18
+title: 语音聊天系统 (VoiceChat)
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: VOICE-001
+    title: VoiceChatManager — 近距离语音聊天
+    status: done
+    tests_added: 41
+    files:
+      - Assets/_Project/Scripts/Audio/VoiceChatManager.cs
+
+  - id: VOICE-002
+    title: IVoiceChatAdapter — 语音适配器接口 + NullVoiceAdapter
+    status: done
+    tests_added: 4
+    files:
+      - Assets/_Project/Scripts/Audio/VoiceChatManager.cs

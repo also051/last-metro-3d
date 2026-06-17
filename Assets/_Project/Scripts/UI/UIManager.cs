@@ -69,7 +69,7 @@ namespace LastMetro.UI
         /// <summary>Is a specific screen currently on the stack?</summary>
         public bool IsOnStack(UIState state)
         {
-            return _stack.Contains(state);
+            return _currentState == state || _stack.Contains(state);
         }
 
         // ----------------------------------------------------------------

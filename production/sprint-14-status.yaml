@@ -1,0 +1,28 @@
+sprint: 14
+title: 玩家同步系统 (PlayerSync)
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: SYNC-001
+    title: PlayerSyncManager — 网络玩家数据管理
+    status: done
+    tests_added: 25
+    files:
+      - Assets/_Project/Scripts/Network/PlayerSyncManager.cs
+      - Assets/_Project/Tests/EditMode/NetworkTests/PlayerSyncTests.cs
+
+  - id: SYNC-002
+    title: PlayerSyncSerializer — 带宽优化序列化
+    status: done
+    tests_added: 16
+    files:
+      - Assets/_Project/Scripts/Network/PlayerSyncSerializer.cs
+      - Assets/_Project/Tests/EditMode/NetworkTests/PlayerSyncTests.cs
+
+  - id: SYNC-003
+    title: HostAuthorityGuard 测试 — 主机权威验证
+    status: done
+    tests_added: 1
+    files:
+      - Assets/_Project/Tests/EditMode/NetworkTests/PlayerSyncTests.cs

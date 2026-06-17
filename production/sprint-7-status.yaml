@@ -1,0 +1,25 @@
+sprint: 7
+name: Interaction System
+goal: "构建统一交互层 — InteractionManager、InteractableBase、具体交互物、交互UI提示"
+duration: "5天"
+stories:
+  - id: INTERACT-001
+    title: "InteractionManager + InteractableBase"
+    file: "production/epics/interaction-system/story-001-manager-base.md"
+    status: done
+    estimate: "2h"
+  - id: INTERACT-002
+    title: "Concrete Interactables (Door, Switch, Pickup)"
+    file: "production/epics/interaction-system/story-002-concrete-interactables.md"
+    status: done
+    estimate: "2h"
+  - id: INTERACT-003
+    title: "Interaction UI Prompts"
+    file: "production/epics/interaction-system/story-003-ui-prompts.md"
+    status: done
+    estimate: "1.5h"
+  - id: INTERACT-004
+    title: "Integration with StationRuntime"
+    file: "production/epics/interaction-system/story-004-runtime-integration.md"
+    status: done
+    estimate: "1.5h"

@@ -1,0 +1,25 @@
+sprint: 9
+name: Save/Settings System
+goal: "构建存档和设置系统 — SettingsManager、本地化基础、存档序列化集成"
+duration: "5天"
+stories:
+  - id: SAVE-001
+    title: "SettingsManager — 游戏设置管理"
+    file: "production/epics/save-system/story-007-settings-manager.md"
+    status: done
+    estimate: "2h"
+  - id: SAVE-002
+    title: "LocalizationManager — 本地化基础"
+    file: "production/epics/save-system/story-008-localization.md"
+    status: done
+    estimate: "2h"
+  - id: SAVE-003
+    title: "SaveSlotManager — 存档槽管理"
+    file: "production/epics/save-system/story-009-save-slots.md"
+    status: done
+    estimate: "1.5h"
+  - id: SAVE-004
+    title: "StationRuntime 存档集成"
+    file: "production/epics/save-system/story-010-runtime-save.md"
+    status: done
+    estimate: "1.5h"

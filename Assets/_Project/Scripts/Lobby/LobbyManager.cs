@@ -34,6 +34,7 @@ namespace LastMetro.Lobby
         // ================================================================
 
         private bool _isInLobby;
+        private bool _isHost;
         private bool _isLocalReady;
         private bool _isCountdownActive;
         private float _countdownRemaining;
@@ -52,7 +53,7 @@ namespace LastMetro.Lobby
         // ================================================================
 
         public bool IsInLobby => _isInLobby;
-        public bool IsHost => _network?.IsHost ?? true;
+        public bool IsHost => _isHost;
         public bool IsLocalReady => _isLocalReady;
         public bool IsCountdownActive => _isCountdownActive;
         public float CountdownRemaining => _countdownRemaining;
@@ -279,6 +280,7 @@ namespace LastMetro.Lobby
         private void EnterLobby(string roomName, bool isHost)
         {
             _isInLobby = true;
+            _isHost = isHost;
             _isLocalReady = false;
             _players.Clear();
 
@@ -292,6 +294,7 @@ namespace LastMetro.Lobby
         private void ExitLobby(string reason)
         {
             _isInLobby = false;
+            _isHost = false;
             _isLocalReady = false;
             _isCountdownActive = false;
             _countdownRemaining = 0;

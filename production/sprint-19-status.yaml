@@ -1,0 +1,26 @@
+sprint: 19
+title: 端到端集成测试
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: E2E-001
+    title: GameLoopIntegrationTests — 完整游戏循环
+    status: done
+    tests_added: 12
+    files:
+      - Assets/_Project/Tests/EditMode/GameLoopIntegrationTests.cs
+
+  - id: E2E-002
+    title: ContentGenerationIntegrationTests — 内容生成端到端
+    status: done
+    tests_added: 6
+    files:
+      - Assets/_Project/Tests/EditMode/GameLoopIntegrationTests.cs
+
+  - id: E2E-003
+    title: CrossSystemIntegrationTests — 跨系统交互验证
+    status: done
+    tests_added: 7
+    files:
+      - Assets/_Project/Tests/EditMode/GameLoopIntegrationTests.cs

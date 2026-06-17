@@ -328,4 +328,182 @@ namespace LastMetro.Station
             return SubmitItem(playerActorId, input);
         }
     }
+
+    // ====================================================================
+    // Concrete implementation: Sequence Puzzle
+    // ====================================================================
+
+    /// <summary>
+    /// Player must perform actions in the correct order.
+    /// Each step is a string identifier. Wrong order resets progress.
+    /// </summary>
+    public class SequencePuzzle : PuzzleBase
+    {
+        public override PuzzleType Type => PuzzleType.Sequence;
+
+        private readonly List<string> _correctSequence;
+        private int _currentStep;
+        private readonly bool _resetOnWrong;
+
+        /// <summary>Number of steps in the sequence.</summary>
+        public int StepCount => _correctSequence.Count;
+
+        /// <summary>Current step index (0-based).</summary>
+        public int CurrentStep => _currentStep;
+
+        /// <summary>The expected next step ID.</summary>
+        public string ExpectedNextStep =>
+            _currentStep < _correctSequence.Count ? _correctSequence[_currentStep] : null;
+
+        /// <summary>
+        /// Creates a sequence puzzle.
+        /// </summary>
+        /// <param name="puzzleId">Unique puzzle ID.</param>
+        /// <param name="roomId">Room containing the puzzle.</param>
+        /// <param name="correctSequence">Ordered list of step IDs.</param>
+        /// <param name="resetOnWrong">If true, wrong step resets all progress.</param>
+        public SequencePuzzle(int puzzleId, int roomId, IEnumerable<string> correctSequence,
+            bool resetOnWrong = true)
+            : base(puzzleId, roomId)
+        {
+            _correctSequence = new List<string>(correctSequence);
+            _resetOnWrong = resetOnWrong;
+            _currentStep = 0;
+        }
+
+        /// <summary>
+        /// Player performs a step. Returns true if puzzle is now solved.
+        /// </summary>
+        public bool PerformStep(int playerActorId, string stepId)
+        {
+            if (State != PuzzleState.Available && State != PuzzleState.InProgress)
+                return false;
+
+            if (State == PuzzleState.Available)
+                StartInteraction(playerActorId);
+
+            if (stepId == _correctSequence[_currentStep])
+            {
+                _currentStep++;
+                float progress = (float)_currentStep / _correctSequence.Count;
+                ReportProgress(playerActorId, progress);
+
+                if (_currentStep >= _correctSequence.Count)
+                {
+                    Solve(playerActorId);
+                    return true;
+                }
+            }
+            else if (_resetOnWrong)
+            {
+                _currentStep = 0;
+                ReportProgress(playerActorId, 0f);
+            }
+
+            return false;
+        }
+
+        public override bool TrySolve(int playerActorId, string input)
+        {
+            return PerformStep(playerActorId, input);
+        }
+    }
+
+    // ====================================================================
+    // Concrete implementation: Environmental Puzzle
+    // ====================================================================
+
+    /// <summary>
+    /// Player must interact with environment objects in a specific way.
+    /// Consists of multiple "targets" that must be activated.
+    /// Unlike SequencePuzzle, order doesn't matter — all targets must be hit.
+    /// </summary>
+    public class EnvironmentalPuzzle : PuzzleBase
+    {
+        public override PuzzleType Type => PuzzleType.Environmental;
+
+        private readonly HashSet<string> _requiredTargets;
+        private readonly HashSet<string> _activatedTargets = new();
+        private readonly Dictionary<string, string> _targetHints;
+
+        /// <summary>Number of targets to activate.</summary>
+        public int TargetCount => _requiredTargets.Count;
+
+        /// <summary>Number of targets activated so far.</summary>
+        public int ActivatedCount => _activatedTargets.Count;
+
+        /// <summary>All target IDs.</summary>
+        public IEnumerable<string> RequiredTargets => _requiredTargets;
+
+        /// <summary>Activated target IDs.</summary>
+        public IEnumerable<string> ActivatedTargets => _activatedTargets;
+
+        /// <summary>
+        /// Creates an environmental puzzle.
+        /// </summary>
+        /// <param name="puzzleId">Unique puzzle ID.</param>
+        /// <param name="roomId">Room containing the puzzle.</param>
+        /// <param name="requiredTargets">Set of target IDs that must be activated.</param>
+        /// <param name="hints">Optional hints for each target (targetId → hint text).</param>
+        public EnvironmentalPuzzle(int puzzleId, int roomId, IEnumerable<string> requiredTargets,
+            Dictionary<string, string> hints = null)
+            : base(puzzleId, roomId)
+        {
+            _requiredTargets = new HashSet<string>(requiredTargets);
+            _targetHints = hints ?? new Dictionary<string, string>();
+        }
+
+        /// <summary>
+        /// Gets the hint for a target, or null if no hint.
+        /// </summary>
+        public string GetHint(string targetId)
+        {
+            _targetHints.TryGetValue(targetId, out var hint);
+            return hint;
+        }
+
+        /// <summary>
+        /// Checks if a target has been activated.
+        /// </summary>
+        public bool IsTargetActivated(string targetId)
+        {
+            return _activatedTargets.Contains(targetId);
+        }
+
+        /// <summary>
+        /// Player activates an environment target. Returns true if puzzle is now solved.
+        /// </summary>
+        public bool ActivateTarget(int playerActorId, string targetId)
+        {
+            if (State != PuzzleState.Available && State != PuzzleState.InProgress)
+                return false;
+
+            if (State == PuzzleState.Available)
+                StartInteraction(playerActorId);
+
+            if (!_requiredTargets.Contains(targetId))
+                return false;
+
+            if (_activatedTargets.Contains(targetId))
+                return false; // Already activated
+
+            _activatedTargets.Add(targetId);
+
+            float progress = (float)_activatedTargets.Count / _requiredTargets.Count;
+            ReportProgress(playerActorId, progress);
+
+            if (_activatedTargets.Count >= _requiredTargets.Count)
+            {
+                Solve(playerActorId);
+                return true;
+            }
+
+            return false;
+        }
+
+        public override bool TrySolve(int playerActorId, string input)
+        {
+            return ActivateTarget(playerActorId, input);
+        }
+    }
 }

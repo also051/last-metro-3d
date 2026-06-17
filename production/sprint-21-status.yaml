@@ -1,0 +1,60 @@
+# Sprint 21 — Run Flow 完整流程
+sprint: 21
+name: "Run Flow 完整流程"
+status: completed
+date: 2026-06-17
+
+# 新增文件
+files:
+  - path: "Assets/_Project/Scripts/Core/RunConfig.cs"
+    description: "RunConfig + FloorConfig — 运行配置 (最大楼层、安全站间隔、异常站概率)"
+  - path: "Assets/_Project/Scripts/Core/FloorManager.cs"
+    description: "FloorManager — 楼层推进管理器 (楼层生成、状态追踪、过渡事件)"
+  - path: "Assets/_Project/Scripts/Core/FloorTransitionController.cs"
+    description: "FloorTransitionController — 站间过渡控制器 (淡入淡出、站台拆卸/加载)"
+  - path: "Assets/_Project/Scripts/Core/RunSession.cs"
+    description: "RunSession — 完整运行会话编排器 (串联 RunManager + FloorManager + Transition)"
+  - path: "Assets/_Project/Tests/EditMode/RunConfigTests.cs"
+    description: "RunConfig 测试 (8 tests)"
+  - path: "Assets/_Project/Tests/EditMode/FloorManagerTests.cs"
+    description: "FloorManager 测试 (22 tests)"
+  - path: "Assets/_Project/Tests/EditMode/FloorTransitionTests.cs"
+    description: "FloorTransitionController 测试 (15 tests)"
+  - path: "Assets/_Project/Tests/EditMode/RunSessionTests.cs"
+    description: "RunSession 测试 (20 tests)"
+
+# 修改文件
+modified:
+  - path: "Assets/_Project/Scripts/Core/RunManager.cs"
+    change: "添加 ResetToLobby() 方法，支持从任意状态重置回 Lobby"
+
+# 架构设计
+architecture:
+  RunConfig:
+    - "标准/无限/简单 三种预设"
+    - "FloorConfig 支持 Normal/Anomaly/Safe/Boss/Transition 类型"
+    - "安全站间隔、异常站概率可配置"
+  FloorManager:
+    - "根据 RunConfig 自动生成楼层序列"
+    - "Boss 楼层固定为最后一层"
+    - "安全楼层层间隔可配置"
+    - "支持自定义楼层列表 (测试/脚本化)"
+    - "发布 FloorTransitionStarted/Completed/ObjectiveChanged 事件"
+  FloorTransitionController:
+    - "FadeOut → Unload → Load → Setup → FadeIn 完整过渡序列"
+    - "IStationLifecycle 接口支持自定义站台拆卸/加载"
+    - "支持 ForceComplete/Cancel 强制完成或取消"
+  RunSession:
+    - "Idle → Active → Transitioning → Ending → Ended 状态机"
+    - "串联 RunManager + FloorManager + TransitionController"
+    - "自动处理楼层推进和难度缩放"
+    - "FailRun/AbandonRun 直接结束运行"
+    - "自动生成 SummaryData"
+
+# 测试统计
+tests:
+  new: 65
+  total: 2175
+  passed: 2175
+  failed: 0
+  skipped: 3

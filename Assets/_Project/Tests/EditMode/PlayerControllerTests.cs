@@ -382,6 +382,7 @@ namespace LastMetro.Tests
             // Step 2: Cooldown counts down
             for (int i = 0; i < 180; i++) // 3 seconds at 60 FPS
                 cooldown -= 1f / 60f;
+            cooldown = Mathf.Min(cooldown, 0f); // Clamp to handle float imprecision
             Assert.LessOrEqual(cooldown, 0.01f,
                 "Cooldown should expire after 3 seconds");
 

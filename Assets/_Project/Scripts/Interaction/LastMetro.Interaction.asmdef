@@ -1,0 +1,18 @@
+{
+    "name": "LastMetro.Interaction",
+    "rootNamespace": "LastMetro.Interaction",
+    "references": [
+        "LastMetro.Foundation",
+        "LastMetro.Player",
+        "LastMetro.Station"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

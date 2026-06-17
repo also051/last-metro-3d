@@ -1,0 +1,17 @@
+# Sprint 20 Status — UI Integration
+# Date: 2026-06-16
+
+phase: UI Integration
+status: completed
+
+deliverables:
+  - GameStateUIBridge: EventBus → HUD + UIManager 事件桥接
+  - RunPhase → UIState 映射: Lobby→MainMenu, Loading→Loading, Playing→InGame, Summary→Summary
+  - SanityChangedEvent → 恐慌等级名称 + 恐慌提示文本
+  - AnomalyInstanceStateChangedEvent → 异常提示 (视觉/声音/空间/实体)
+  - EntityNearPlayerEvent → 实体警告
+  - PuzzleProgressEvent → 谜题进度
+
+tests_added: 26
+total_tests: 2080
+pass_rate: "100%"

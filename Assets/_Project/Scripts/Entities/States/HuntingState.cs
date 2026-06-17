@@ -26,7 +26,7 @@ namespace LastMetro.Entities.States
         {
             // Check attack range
             float distance = entity.GetDistanceToTarget();
-            if (distance <= 1.5f) // Attack range
+            if (distance <= 2.0f) // Attack range
             {
                 entity.ChangeState(new AttackingState());
                 return;

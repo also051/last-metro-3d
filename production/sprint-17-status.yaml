@@ -1,0 +1,19 @@
+sprint: 17
+title: 站台内容生成器 (StationContentGenerator)
+status: done
+started: 2026-06-16
+completed: 2026-06-16
+stories:
+  - id: CONTENT-001
+    title: StationContentGenerator — 统一内容生成
+    status: done
+    tests_added: 20
+    files:
+      - Assets/_Project/Scripts/Station/StationContentGenerator.cs
+
+  - id: CONTENT-002
+    title: ContentProfile — 站台内容配置
+    status: done
+    tests_added: 10
+    files:
+      - Assets/_Project/Scripts/Station/StationContentGenerator.cs

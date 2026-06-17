@@ -1,0 +1,25 @@
+sprint: 8
+name: Audio System (Logic Layer)
+goal: "构建音频系统纯逻辑层 — IAudioAdapter 接口、AmbientManager、TerrorDirector、音频事件"
+duration: "5天"
+stories:
+  - id: AUDIO-001
+    title: "IAudioAdapter + Audio Events"
+    file: "production/epics/audio-manager/story-001-adapter-interface.md"
+    status: done
+    estimate: "1.5h"
+  - id: AUDIO-002
+    title: "AmbientManager — 环境音管理"
+    file: "production/epics/audio-manager/story-002-ambient-manager.md"
+    status: done
+    estimate: "2h"
+  - id: AUDIO-003
+    title: "TerrorDirector — 恐怖氛围控制"
+    file: "production/epics/audio-manager/story-003-terror-director.md"
+    status: done
+    estimate: "2h"
+  - id: AUDIO-004
+    title: "AudioManager Facade + StationRuntime 集成"
+    file: "production/epics/audio-manager/story-004-audio-manager-facade.md"
+    status: done
+    estimate: "1.5h"
